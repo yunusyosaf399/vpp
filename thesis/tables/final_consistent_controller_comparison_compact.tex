@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Compact final controller comparison on the consistent 92-day test set. Residual Safe-SAC v2 is reported as mean \(\pm\) standard deviation across three seeds.}
+\label{tab:final_consistent_controller_comparison_compact}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Controller & Cost & Objective & CO\(_2\) & RMSE & DR & Throughput & Terminal SOC \\
+ & (EUR/day) & (-) & (kg) & (kW) & (\%) & (kWh) & (-) \\
+\midrule
+No battery & 415.373 & 182.118 & 5385.576 & 152.060 & 83.696 & 0.000 & 0.000 \\
+Rule-based & 387.023 & 228.775 & 5079.493 & 74.464 & 92.255 & 2651.746 & 0.210 \\
+TOU self-consumption & 389.698 & 224.008 & 5144.817 & 74.377 & 92.391 & 2634.704 & 0.195 \\
+Carbon-aware & 394.615 & 226.961 & 5175.381 & 87.454 & 92.255 & 2673.936 & 0.211 \\
+Greedy tracking & 402.889 & 216.856 & 5271.934 & 75.098 & 92.527 & 2862.872 & 0.174 \\
+Direct Safe-SAC & 426.229 & 686.205 & 5545.228 & 137.235 & 100.000 & 982.908 & 0.159 \\
+Residual Safe-SAC & 378.979 & 189.698 & 4876.473 & 106.449 & 97.147 & 2883.501 & 0.279 \\
+Residual Safe-SAC v2 & \(396.530 \pm 6.149\) & \(177.625 \pm 1.463\) & \(5144.808 \pm 75.707\) & \(83.041 \pm 5.104\) & \(96.830 \pm 0.208\) & \(2644.100 \pm 186.566\) & \(0.139 \pm 0.035\) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

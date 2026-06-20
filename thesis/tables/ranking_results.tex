@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Corrected controller ranking over the consistent 92-day test horizon. The best-tradeoff flag excludes the no-battery case because it has no controllable VPP flexibility.}
+\label{tab:ranking_results}
+\begin{tabular}{lrr}
+\toprule
+Controller & Average rank & Best tradeoff \\
+\midrule
+Residual Safe-SAC v2 & 3.000 & True \\
+Residual Safe-SAC & 3.286 & False \\
+TOU self-consumption & 4.000 & False \\
+Greedy tracking & 4.429 & False \\
+Rule based & 4.571 & False \\
+Direct Safe-SAC & 5.143 & False \\
+Carbon aware & 5.571 & False \\
+No battery & 5.857 & False \\
+\bottomrule
+\end{tabular}
+\end{table}

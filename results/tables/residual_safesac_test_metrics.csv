@@ -1,0 +1,2 @@
+controller,daily_cost_EUR,objective_value,VPP_tracking_RMSE_kW,VPP_tracking_MAE_kW,DR_success_rate_pct,feasible_DR_success_pct,max_grid_import_kW,battery_throughput_kWh,equivalent_full_cycles,min_SOC,max_SOC,final_SOC,terminal_SOC_error,hard_clip_fraction_pct,soft_coach_fraction_pct
+Residual Safe-SAC,364.1176050558201,311.4762318054265,121.84583585152147,108.24971342576487,100.0,100.0,574.8087649271405,4694.009785058827,0.5867512231323534,0.2523287818410266,0.7658675970154892,0.2544289930491166,0.29557100695088345,0.3472222222222222,1.3194444444444444

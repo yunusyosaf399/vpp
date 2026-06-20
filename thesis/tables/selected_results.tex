@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Selected consistent 92-day test-set metrics. Lower cost, objective, carbon, RMSE, throughput, and terminal-SOC error are better; higher DR success is better.}
+\label{tab:selected_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Controller & Cost & Objective & Carbon & RMSE & DR & Throughput \\
+ & (EUR/day) & value & (kgCO$_2$) & (kW) & (\%) & (kWh) \\
+\midrule
+No battery & 415.373 & 182.118 & 5385.576 & 152.060 & 83.696 & 0.000 \\
+Rule based & 387.023 & 228.775 & 5079.493 & 74.464 & 92.255 & 2651.746 \\
+TOU self-consumption & 389.698 & 224.008 & 5144.817 & 74.377 & 92.391 & 2634.704 \\
+Carbon aware & 394.615 & 226.961 & 5175.381 & 87.454 & 92.255 & 2673.936 \\
+Greedy tracking & 402.889 & 216.856 & 5271.934 & 75.098 & 92.527 & 2862.872 \\
+Direct Safe-SAC & 426.229 & 686.205 & 5545.228 & 137.235 & 100.000 & 982.908 \\
+Residual Safe-SAC & 378.979 & 189.698 & 4876.473 & 106.449 & 97.147 & 2883.501 \\
+Residual Safe-SAC v2 & $396.530\pm6.149$ & $177.625\pm1.463$ & $5144.808\pm75.707$ & $83.041\pm5.104$ & $96.830\pm0.208$ & $2644.100\pm186.566$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

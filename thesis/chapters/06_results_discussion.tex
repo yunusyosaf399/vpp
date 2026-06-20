@@ -1,0 +1,155 @@
+\chapter{Results and Discussion}
+\label{sec:results_discussion}
+
+\section{Overview of Final Test-Set Evaluation}
+\label{sec:overview_final_test_evaluation}
+
+The final evaluation uses the consistent 92-day test split from 2019-10-01 to 2019-12-31. All controllers are evaluated on the same data interval, battery assumptions, grid-service signals, and metric definitions. The comparison includes no battery, rule-based control, time-of-use self-consumption, carbon-aware control, greedy tracking, direct Safe-SAC, residual Safe-SAC, and Residual Safe-SAC v2. Residual Safe-SAC v2 is reported as a three-seed mean with standard deviation, while deterministic baselines are reported as single test-set trajectories.
+
+The central result is that Residual Safe-SAC v2 gives the best overall tradeoff by average rank, not that it is best in every individual metric. It achieves the best objective rank and balances VPP reference tracking, DR compliance, terminal SOC fairness, and battery use more consistently than the other learned controllers. \Cref{tab:final_consistent_controller_comparison_compact} summarizes the final controller comparison, and \cref{tab:final_consistent_controller_rankings_compact} summarizes the ranking analysis.
+
+\input{tables/final_consistent_controller_comparison_compact}
+
+\input{tables/final_consistent_controller_rankings_compact}
+
+\section{Cost and Carbon Performance}
+\label{sec:cost_carbon_performance}
+
+The lowest daily cost is achieved by residual Safe-SAC, with 378.979 EUR/day, and it also has the lowest carbon emissions, with 4876.473 kgCO\(_2\). However, this controller has a relatively large terminal SOC error of 0.279, which indicates that its low cost and carbon performance are partly obtained by using more battery energy by the end of the horizon. Residual Safe-SAC v2 reports 396.530 \(\pm\) 6.149 EUR/day and 5144.808 \(\pm\) 75.707 kgCO\(_2\). This is not the lowest cost or carbon outcome, but it is more balanced when terminal SOC fairness and tracking performance are included.
+
+The no-battery case costs 415.373 EUR/day, showing that storage flexibility can reduce grid-facing operating cost when it is coordinated. Direct Safe-SAC has the highest daily cost among the listed controllers, at 426.229 EUR/day, and a high objective value of 686.205. This suggests that direct end-to-end learning of the full battery action was less effective than using a structured residual prior for this benchmark.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{final_consistent_cost_carbon.png}
+  \caption{Final consistent test-set comparison of cost and carbon emissions.}
+  \label{fig:results_cost_carbon}
+\end{figure}
+
+\section{VPP Reference Tracking Performance}
+\label{sec:vpp_tracking_performance}
+
+VPP reference tracking is the clearest difference between the no-battery case and the active controllers. The no-battery case has a VPP tracking RMSE of 152.060 kW because it cannot shape grid exchange beyond passive PV self-consumption. Residual Safe-SAC v2 reduces the RMSE to 83.041 \(\pm\) 5.104 kW, which is a strong improvement over no battery and direct Safe-SAC.
+
+Greedy tracking achieves a lower pure RMSE of 75.098 kW, and the time-of-use self-consumption baseline has a similar RMSE of 74.377 kW. These values show that Residual Safe-SAC v2 is not the best pure tracking controller. The reason it is still preferred in the ranking table is that the final objective includes more than tracking: DR reliability, terminal SOC fairness, degradation proxy, carbon, and cost all contribute to the final tradeoff.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{final_consistent_vpp_dr.png}
+  \caption{Final consistent VPP tracking and demand-response comparison.}
+  \label{fig:results_vpp_dr}
+\end{figure}
+
+\section{Demand-Response Compliance}
+\label{sec:dr_compliance_results}
+
+Demand-response compliance improves substantially when the controller has battery flexibility. The no-battery case has a DR success rate of 83.696\% and DR violation energy of 82.271 kWh. Greedy tracking improves the DR success rate to 92.527\%, but still leaves 36.212 kWh of violation energy. Residual Safe-SAC v2 achieves 96.830 \(\pm\) 0.208\% DR success and 0.000 \(\pm\) 0.000 kWh DR violation energy.
+
+Direct Safe-SAC achieves perfect DR success at 100.000\% with zero DR violation energy, but this comes with weaker cost, objective, and tracking performance. This is an important tradeoff: perfect DR compliance alone does not make a controller the best overall VPP controller if it sacrifices economic and tracking performance.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{residual_v2_dr_event_zoom.png}
+  \caption{Demand-response event zoom for Residual Safe-SAC v2.}
+  \label{fig:results_residual_v2_dr_zoom}
+\end{figure}
+
+\section{Battery Use, Degradation Proxy, and Terminal SOC Fairness}
+\label{sec:battery_degradation_terminal_soc}
+
+Battery throughput is used as the degradation proxy. The no-battery controller has zero throughput and zero terminal SOC error by construction. Among active controllers, direct Safe-SAC uses the least throughput, at 982.908 kWh, but this low battery use is paired with poor tracking and high objective value. Greedy tracking uses 2862.872 kWh and has terminal SOC error of 0.174.
+
+Residual Safe-SAC v2 uses 2644.100 \(\pm\) 186.566 kWh of battery throughput and has terminal SOC error of 0.139 \(\pm\) 0.035. This is better terminal SOC fairness than greedy tracking and residual Safe-SAC, while still retaining strong tracking and DR behavior. Residual Safe-SAC has lower cost and carbon, but its terminal SOC error of 0.279 is substantially worse, indicating a less balanced use of the battery over the full test horizon.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{final_consistent_battery_soc.png}
+  \caption{Battery SOC behavior in the final consistent evaluation.}
+  \label{fig:results_battery_soc}
+\end{figure}
+
+\section{Safety-Layer Behavior}
+\label{sec:safety_layer_behavior_results}
+
+The safety layer is evaluated through hard clipping and soft coaching statistics. The no-battery controller has 0.000\% hard clipping and 0.000\% soft coaching because the battery is disabled and no battery action is modified. Residual Safe-SAC v2 has a hard clip fraction of 0.204 \(\pm\) 0.141\% and a soft coach fraction of 4.484 \(\pm\) 0.708\%. These values indicate that most v2 actions are already close to feasible, while the safety layer still intervenes when needed.
+
+Direct Safe-SAC has a lower hard clip fraction of 1.438\% but a much higher soft coach fraction of 16.859\%. This suggests that direct Safe-SAC more often relies on safety adjustment or coaching to obtain feasible and DR-compliant behavior. Residual Safe-SAC v2 reduces this reliance by structuring the policy around the greedy tracking prior and limiting the residual action.
+
+\section{Multi-Seed Robustness of Residual Safe-SAC v2}
+\label{sec:multiseed_robustness_v2}
+
+Residual Safe-SAC v2 is evaluated with three seeds. The mean and standard deviation are reported in the final comparison table, and seed-level values are shown in \cref{tab:residual_v2_seed_results_summary}. Across seeds, the objective value remains tightly clustered at 177.625 \(\pm\) 1.463, DR violation energy remains 0.000 \(\pm\) 0.000 kWh, and terminal SOC error remains below 0.18 for all three runs.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Residual Safe-SAC v2 seed-level test results and reported summary.}
+\label{tab:residual_v2_seed_results_summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rrrrrrrr}
+\toprule
+Seed & Cost & Objective & CO\(_2\) & RMSE & DR & Throughput & Term. SOC \\
+ & EUR/day & -- & kgCO\(_2\) & kW & \% & kWh & -- \\
+\midrule
+1 & 398.664 & 176.078 & 5190.527 & 81.334 & 96.603 & 2432.022 & 0.112 \\
+2 & 401.328 & 177.810 & 5186.477 & 79.009 & 96.875 & 2782.912 & 0.127 \\
+3 & 389.599 & 178.987 & 5057.420 & 88.780 & 97.011 & 2717.365 & 0.179 \\
+\midrule
+Mean \(\pm\) std & \(396.530 \pm 6.149\) & \(177.625 \pm 1.463\) & \(5144.808 \pm 75.707\) & \(83.041 \pm 5.104\) & \(96.830 \pm 0.208\) & \(2644.100 \pm 186.566\) & \(0.139 \pm 0.035\) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Comparison with Deterministic Baselines}
+\label{sec:comparison_deterministic_baselines}
+
+The deterministic baselines are useful because they expose different operational priorities. Rule-based control and time-of-use self-consumption achieve strong tracking RMSE values, 74.464 kW and 74.377 kW respectively, but both leave DR violation energy above 36 kWh and terminal SOC error around 0.20. Carbon-aware control has lower carbon emissions than greedy tracking, but its VPP RMSE is 87.454 kW and its terminal SOC error is 0.211.
+
+Greedy tracking is the strongest deterministic tracking reference, with 75.098 kW RMSE, but it does not achieve the best overall rank. Its DR success is 92.527\%, terminal SOC error is 0.174, and throughput is 2862.872 kWh. Residual Safe-SAC v2 gives slightly worse pure tracking but better aggregate behavior across objective value, DR violation energy, terminal SOC fairness, and average rank.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Qualitative comparison of controller behavior in the final test-set evaluation.}
+\label{tab:qualitative_controller_behavior}
+\begin{tabularx}{\textwidth}{p{0.23\textwidth}p{0.30\textwidth}X}
+\toprule
+Controller & Main strength & Main limitation \\
+\midrule
+No battery & Physically simple reference with zero throughput and zero SOC drift & No dispatch flexibility; weak VPP tracking and DR compliance \\
+Rule-based & Interpretable heuristic with improved tracking and cost over no battery & Still leaves DR violations and has nontrivial terminal SOC error \\
+TOU self-consumption & Strong pure RMSE and simple tariff/PV logic & Optimizes self-consumption logic rather than full VPP service tradeoff \\
+Carbon-aware & Uses carbon signal and reduces emissions compared with greedy tracking & Does not dominate tracking, DR, or terminal SOC metrics \\
+Greedy tracking & Strong deterministic VPP tracking baseline & Higher throughput and weaker multi-objective tradeoff than v2 \\
+Direct Safe-SAC & Perfect DR success in the final test set & Weak cost, objective, and tracking performance \\
+Residual Safe-SAC & Lowest cost and carbon among compared controllers & Poorer terminal SOC fairness \\
+Residual Safe-SAC v2 & Best overall average-rank tradeoff and best objective rank & Not the best single-metric controller for cost, carbon, or pure RMSE \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Discussion of Tradeoffs}
+\label{sec:discussion_tradeoffs}
+
+The results show that controller quality depends on the chosen objective, not on a single metric. Greedy tracking and time-of-use self-consumption can achieve lower RMSE than Residual Safe-SAC v2, but they do not provide the same aggregate balance across DR violation, objective value, and terminal SOC fairness. Direct Safe-SAC can satisfy DR events perfectly, but its objective and tracking performance are weaker. Residual Safe-SAC can reduce cost and carbon, but it does so with worse terminal SOC fairness.
+
+Residual Safe-SAC v2 is therefore best interpreted as the controller with the best overall tradeoff. Its objective value is 177.625 \(\pm\) 1.463, the best objective rank in the final ranking table. Its tracking RMSE of 83.041 \(\pm\) 5.104 kW is much lower than the no-battery RMSE of 152.060 kW, and its DR violation energy is 0.000 \(\pm\) 0.000 kWh. At the same time, its terminal SOC error of 0.139 \(\pm\) 0.035 improves on greedy tracking and residual Safe-SAC.
+
+The ablation-study result table is treated as a reward and configuration sensitivity table rather than a retrained-policy ablation table. The reported variants reuse existing trajectories or configurations unless explicitly retrained, so they should not be interpreted as independent final controller policies. They are still useful for checking how objective components such as carbon, degradation, residual penalty, terminal SOC, and safety handling influence the reported objective calculation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{residual_v2_objective_decomposition.png}
+  \caption{Objective decomposition for Residual Safe-SAC v2. This figure supports interpretation of reward and configuration sensitivity rather than proving global optimality.}
+  \label{fig:results_objective_decomposition}
+\end{figure}
+
+\section{Limitations of the Current Experiment}
+\label{sec:limitations_current_experiment}
+
+The results are obtained on a hybrid benchmark, not on a measured operational data-center VPP deployment. The IT load, grid-market signals, cooling patterns, carbon proxy, VPP reference, and DR events are aligned or generated for research benchmarking. Therefore, the results demonstrate simulated benchmark performance and should be validated with measured site data before operational claims are made.
+
+The final control action focuses on battery dispatch. Cooling and thermal variables are included in the dataset, but cooling is treated as exogenous in the final evaluated controller. The results therefore support the battery-based VPP operation method, while the broader thesis topic still leaves room for future integrated cooling and workload-control experiments.
+
+The comparison also depends on the reward weights, safety-layer design, and trained-policy quality. Residual Safe-SAC v2 improves the average-rank tradeoff in this benchmark, but it does not guarantee global optimality or universal superiority. Future work should evaluate additional seeds, longer horizons, measured carbon intensity, forecast uncertainty, and a model-predictive control baseline.

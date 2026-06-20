@@ -1,0 +1,122 @@
+\chapter{Dataset Details}
+\label{app:dataset}
+
+\section{Dataset Columns}
+\label{app:dataset_columns}
+
+\Cref{tab:app_dataset_columns} lists the main column groups used in the benchmark. The complete column dictionary and RL-ready column audit are retained as reproducibility artifacts and summarized in \cref{tab:app_reproducibility_artifacts}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Representative dataset columns and their roles.}
+\label{tab:app_dataset_columns}
+\begin{tabularx}{\textwidth}{p{0.25\textwidth}p{0.38\textwidth}X}
+\toprule
+Group & Columns & Role \\
+\midrule
+Data-center load & \texttt{P\_IT\_kW}, \texttt{P\_cooling\_kW}, \texttt{P\_other\_kW}, \texttt{P\_total\_dc\_kW}, \texttt{ai\_utilization} & Facility demand and workload state. \\
+Cooling and thermal & \texttt{PUE\_model}, \texttt{ambient\_temp\_C}, \texttt{inlet\_temp\_C}, \texttt{outlet\_temp\_C}, \texttt{temperature\_deviation\_C} & Thermal operating context and cooling state. \\
+PV and forecasts & \texttt{Ppv\_kW}, \texttt{Ppv\_forecast\_kW}, \texttt{Pdc\_forecast\_kW} & Renewable generation and short-horizon observations. \\
+Price and carbon & \texttt{price\_buy\_EUR\_per\_kWh}, \texttt{price\_sell\_EUR\_per\_kWh}, \texttt{carbon\_gCO2\_per\_kWh\_proxy} & Economic and carbon-aware dispatch signals. \\
+DR and VPP & \texttt{Pgrid\_ref\_kW}, \texttt{DR\_active}, \texttt{DR\_import\_limit\_kW}, \texttt{DR\_import\_limit\_for\_model\_kW} & Grid-reference tracking and DR compliance. \\
+Calendar and split & \texttt{hour\_of\_day}, \texttt{day\_of\_week}, \texttt{month}, \texttt{sin\_hour}, \texttt{cos\_hour}, \texttt{split} & Time encoding and chronological data partitioning. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data Source Table}
+\label{app:data_sources}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Data sources used in the hybrid benchmark.}
+\label{tab:app_data_sources}
+\begin{tabularx}{\textwidth}{p{0.25\textwidth}p{0.25\textwidth}X}
+\toprule
+Source layer & Original resolution & Used for \\
+\midrule
+NLR GenAI whole-facility profile & 1 minute & IT load and AI utilization after resampling to 15 minutes. \\
+OPSD Germany time series & 60 minutes & Grid load, load forecast, solar profile, wind/solar generation, and day-ahead price. \\
+Cold-source cooling-control dataset & Hourly & Cooling and thermal patterns tiled over the 2019 benchmark. \\
+Static data-center country table & Static & Background context only; not merged row-by-row. \\
+Generated VPP service layer & 15 minutes & VPP reference, DR events, DR import limits, forecasts, and carbon proxy. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data Quality Summary}
+\label{app:data_quality}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Dataset audit summary.}
+\label{tab:app_data_quality_summary}
+\begin{tabular}{ll}
+\toprule
+Item & Value \\
+\midrule
+Rows & 35,040 \\
+Original columns & 52 \\
+Timestamp start & 2019-01-01 00:00:00 \\
+Timestamp end & 2019-12-31 23:45:00 \\
+Sampling interval & 15 minutes \\
+Training rows & 17,376 \\
+Validation rows & 8,832 \\
+Test rows & 8,832 \\
+Total missing values & 34,624 \\
+Main missing column & \texttt{DR\_import\_limit\_kW} during inactive DR periods \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Battery Assumptions}
+\label{app:battery_assumptions}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Battery and system assumptions used in the benchmark experiments.}
+\label{tab:app_battery_assumptions}
+\begin{tabular}{lll}
+\toprule
+Parameter & Value & Unit \\
+\midrule
+Energy capacity & 4000.0 & kWh \\
+Power limit & 750.0 & kW \\
+Minimum SOC & 0.20 & p.u. \\
+Maximum SOC & 0.90 & p.u. \\
+Reserve SOC & 0.30 & p.u. \\
+Initial SOC & 0.55 & p.u. \\
+Charge efficiency & 0.95 & -- \\
+Discharge efficiency & 0.95 & -- \\
+Ramp limit & 300.0 & kW per 15 min \\
+Degradation proxy coefficient & 0.02 & EUR/kWh throughput \\
+PV capacity & 1000.0 & kWp \\
+Grid import contract limit & 703.285 & kW \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility Artifacts}
+\label{app:reproducibility_artifacts}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Reproducibility artifacts associated with the dataset appendix.}
+\label{tab:app_reproducibility_artifacts}
+\begin{tabularx}{\textwidth}{p{0.28\textwidth}p{0.34\textwidth}X}
+\toprule
+Artifact & Description & Purpose \\
+\midrule
+Dataset description document & Narrative description of the hybrid benchmark construction. & Explains source layers, generated variables, assumptions, and limitations. \\
+Column dictionary & Machine-readable list of dataset columns, units, and recommended uses. & Supports reproducible interpretation of all benchmark variables. \\
+Source provenance table & Source-layer summary for load, grid, cooling, PV, carbon, and VPP service signals. & Documents where each benchmark component originates. \\
+Data quality summary & Missingness and summary-statistics audit. & Supports data validation and reporting. \\
+Battery and system assumptions record & Battery, PV, grid-contract, and dispatch-resolution assumptions. & Ensures all controllers use the same physical limits. \\
+\bottomrule
+\end{tabularx}
+\end{table}

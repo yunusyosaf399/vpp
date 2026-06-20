@@ -1,0 +1,359 @@
+\chapter{System Model and Problem Formulation}
+\label{sec:system_model}
+
+\section{Green Data-Center VPP Architecture}
+\label{sec:gdc_vpp_architecture}
+
+The system considered in this thesis is a green data center operated as a virtual power plant (VPP). The facility contains information-technology (IT) demand, cooling demand, auxiliary electrical demand, on-site photovoltaic (PV) generation, and a battery energy storage system (BESS). The grid-facing controller receives electricity price, carbon-intensity proxy, demand-response (DR) signals, and a VPP active-power reference. It then selects a battery dispatch command subject to safety constraints.
+
+The sign convention is that positive battery power \(P_{\mathrm{batt},t}\) denotes discharging, which reduces grid import. Negative battery power denotes charging. Positive grid power \(P_{\mathrm{grid},t}\) denotes net import from the utility grid, while negative grid power denotes export.
+
+\section{Time Discretization}
+\label{sec:time_discretization}
+
+The dispatch horizon is discretized into time steps indexed by \(t \in \{0,\ldots,T-1\}\). The sampling interval is
+\begin{equation}
+  \Delta t = 0.25~\mathrm{h},
+  \label{eq:dispatch_timestep}
+\end{equation}
+corresponding to 15-minute operation. All energy quantities over one step are computed by multiplying power in kW by \(\Delta t\).
+
+\section{Data-Center Electrical Demand Model}
+\label{sec:dc_electrical_demand_model}
+
+The total electrical demand of the data center is modeled as the sum of IT demand, cooling demand, and other auxiliary demand:
+\begin{equation}
+  P_{\mathrm{dc},t}
+  =
+  P_{\mathrm{IT},t}
+  +
+  P_{\mathrm{cool},t}
+  +
+  P_{\mathrm{other},t}.
+  \label{eq:dc_power_balance}
+\end{equation}
+In the implemented benchmark, the main measured or modeled components are IT load and cooling load. The term \(P_{\mathrm{other},t}\) represents any remaining auxiliary load when such a component is available; otherwise it can be set to zero or absorbed into \(P_{\mathrm{dc},t}\).
+
+\section{Cooling and PUE Model}
+\label{sec:cooling_pue_model}
+
+Cooling demand is coupled to IT load and environmental conditions. A common facility-level indicator is power usage effectiveness (PUE), defined as
+\begin{equation}
+  \mathrm{PUE}_t =
+  \frac{P_{\mathrm{dc},t}}{P_{\mathrm{IT},t}},
+  \quad P_{\mathrm{IT},t} > 0.
+  \label{eq:pue_definition}
+\end{equation}
+When \(P_{\mathrm{other},t}\) is negligible or already included in the facility load, the cooling demand can be interpreted through
+\begin{equation}
+  P_{\mathrm{cool},t}
+  =
+  P_{\mathrm{dc},t}
+  -
+  P_{\mathrm{IT},t}
+  -
+  P_{\mathrm{other},t}.
+  \label{eq:cooling_residual}
+\end{equation}
+The final evaluated controller uses cooling as an exogenous data-center load component, while the broader thesis formulation leaves room for future cooling-control actions.
+
+\section{PV Generation and Net Demand}
+\label{sec:pv_generation_net_demand}
+
+On-site PV generation reduces the net electrical demand seen by the grid and battery. Before battery dispatch, the net demand is
+\begin{equation}
+  P_{\mathrm{net},t}
+  =
+  P_{\mathrm{dc},t}
+  -
+  P_{\mathrm{pv},t}.
+  \label{eq:net_demand}
+\end{equation}
+If PV generation exceeds data-center demand, \(P_{\mathrm{net},t}\) becomes negative and the system has surplus renewable power that may be exported, curtailed, or used to charge the BESS depending on the operating mode.
+
+\section{Battery Energy Storage Model}
+\label{sec:bess_model}
+
+Battery power is separated into nonnegative discharge and charge components:
+\begin{align}
+  P_{\mathrm{dis},t} &= \max(P_{\mathrm{batt},t},0), \label{eq:battery_discharge_power}\\
+  P_{\mathrm{ch},t} &= \max(-P_{\mathrm{batt},t},0). \label{eq:battery_charge_power}
+\end{align}
+The SOC update is
+\begin{equation}
+  \mathrm{SOC}_{t+1}
+  =
+  \mathrm{SOC}_{t}
+  +
+  \frac{\eta_{\mathrm{ch}} P_{\mathrm{ch},t} \Delta t}{E_{\mathrm{batt}}}
+  -
+  \frac{P_{\mathrm{dis},t} \Delta t}{\eta_{\mathrm{dis}} E_{\mathrm{batt}}},
+  \label{eq:bess_soc_update}
+\end{equation}
+where \(E_{\mathrm{batt}}\) is the battery energy capacity in kWh, and \(\eta_{\mathrm{ch}}\) and \(\eta_{\mathrm{dis}}\) are charge and discharge efficiencies.
+
+The SOC, reserve, power, and ramp constraints are
+\begin{align}
+  \mathrm{SOC}_{\min} &\leq \mathrm{SOC}_t \leq \mathrm{SOC}_{\max}, \label{eq:soc_min_max_constraint}\\
+  \mathrm{SOC}_t &\geq \mathrm{SOC}_{\mathrm{res}}, \label{eq:soc_reserve_constraint}\\
+  -P_{\mathrm{batt}}^{\max} &\leq P_{\mathrm{batt},t} \leq P_{\mathrm{batt}}^{\max}, \label{eq:battery_power_constraint}\\
+  \left|P_{\mathrm{batt},t} - P_{\mathrm{batt},t-1}\right|
+  &\leq R_{\mathrm{batt}}^{\max}. \label{eq:battery_ramp_constraint}
+\end{align}
+The reserve constraint in \cref{eq:soc_reserve_constraint} is used when backup availability must be preserved.
+
+\section{Grid Import/Export Model}
+\label{sec:grid_import_export_model}
+
+After battery dispatch, the net grid exchange is
+\begin{equation}
+  P_{\mathrm{grid},t}
+  =
+  P_{\mathrm{net},t}
+  -
+  P_{\mathrm{batt},t}.
+  \label{eq:grid_power}
+\end{equation}
+Grid import and export are then
+\begin{align}
+  P_{\mathrm{imp},t} &= \max(P_{\mathrm{grid},t},0), \label{eq:grid_import}\\
+  P_{\mathrm{exp},t} &= \max(-P_{\mathrm{grid},t},0). \label{eq:grid_export}
+\end{align}
+If the experimental setting is import-only, export can be clipped or assigned no revenue. The final metric definitions use grid import for cost, carbon, and peak-import evaluation.
+
+\section{Demand-Response Constraint}
+\label{sec:dr_constraint}
+
+Let \(d_t \in \{0,1\}\) indicate whether a DR event is active and let \(P_{\mathrm{DR\_lim},t}\) denote the import limit during the event. The DR constraint is
+\begin{equation}
+  P_{\mathrm{imp},t}
+  \leq
+  P_{\mathrm{DR\_lim},t}
+  \quad \mathrm{if}\quad d_t = 1.
+  \label{eq:dr_import_limit}
+\end{equation}
+A nonnegative DR violation variable is defined as
+\begin{equation}
+  v^{\mathrm{DR}}_t
+  =
+  d_t \max(P_{\mathrm{imp},t} - P_{\mathrm{DR\_lim},t},0).
+  \label{eq:dr_violation}
+\end{equation}
+
+\section{VPP Reference Tracking Objective}
+\label{sec:vpp_reference_tracking_objective}
+
+The VPP service signal is the grid-power reference \(P_{\mathrm{grid\_ref},t}\). The tracking error is
+\begin{equation}
+  e^{\mathrm{trk}}_t
+  =
+  P_{\mathrm{grid},t}
+  -
+  P_{\mathrm{grid\_ref},t}.
+  \label{eq:vpp_tracking_error}
+\end{equation}
+The tracking loss can be squared, absolute, or Huber-shaped. A squared form is
+\begin{equation}
+  L^{\mathrm{trk}}_t
+  =
+  \left(e^{\mathrm{trk}}_t\right)^2.
+  \label{eq:vpp_tracking_loss}
+\end{equation}
+
+\section{Carbon and Cost Model}
+\label{sec:carbon_cost_model}
+
+Let \(c_t\) be the electricity purchase price in EUR/kWh and \(c^{\mathrm{sell}}_t\) the export price when export revenue is enabled. The single-step energy cost is
+\begin{equation}
+  C_t
+  =
+  c_t P_{\mathrm{imp},t}\Delta t
+  -
+  c^{\mathrm{sell}}_t P_{\mathrm{exp},t}\Delta t.
+  \label{eq:energy_cost}
+\end{equation}
+Let \(\gamma_t\) denote the carbon-intensity proxy in gCO\(_2\)/kWh. The import-based carbon emissions are
+\begin{equation}
+  G_t
+  =
+  \frac{\gamma_t P_{\mathrm{imp},t}\Delta t}{1000},
+  \label{eq:carbon_emissions}
+\end{equation}
+where \(G_t\) is measured in kgCO\(_2\). Export is not credited in the carbon metric used for final evaluation.
+
+\section{Battery Degradation Proxy}
+\label{sec:battery_degradation_proxy}
+
+Battery degradation is approximated by throughput. The single-step throughput is
+\begin{equation}
+  H_t
+  =
+  \left(P_{\mathrm{ch},t}+P_{\mathrm{dis},t}\right)\Delta t,
+  \label{eq:battery_throughput}
+\end{equation}
+and the degradation-cost proxy is
+\begin{equation}
+  D_t
+  =
+  \kappa_{\mathrm{deg}} H_t,
+  \label{eq:degradation_proxy}
+\end{equation}
+where \(\kappa_{\mathrm{deg}}\) is the degradation coefficient in EUR/kWh throughput.
+
+\section{Safety Constraints}
+\label{sec:system_safety_constraints}
+
+The safety layer enforces physical limits before the action is applied. The main hard constraints are SOC bounds, battery reserve, battery power limits, and ramp limits as defined in \cref{eq:soc_min_max_constraint,eq:soc_reserve_constraint,eq:battery_power_constraint,eq:battery_ramp_constraint}. Grid-facing constraints include the DR limit in \cref{eq:dr_import_limit} and the peak import limit
+\begin{equation}
+  P_{\mathrm{imp},t}
+  \leq
+  P_{\mathrm{imp}}^{\max}.
+  \label{eq:peak_import_limit}
+\end{equation}
+Terminal SOC fairness is measured by
+\begin{equation}
+  E_{\mathrm{term}}
+  =
+  \left|\mathrm{SOC}_{T} - \mathrm{SOC}_{\mathrm{target}}\right|.
+  \label{eq:terminal_soc_error}
+\end{equation}
+In experiments, \(\mathrm{SOC}_{\mathrm{target}}\) is typically the initial SOC or another configured terminal target.
+
+\section{Multi-Objective Optimization Problem}
+\label{sec:multiobjective_optimization_problem}
+
+The operational objective is to minimize a weighted sum over the horizon:
+\begin{align}
+  \min_{\{P_{\mathrm{batt},t}\}_{t=0}^{T-1}}
+  \quad
+  J
+  =
+  \sum_{t=0}^{T-1}
+  (&
+  w_C C_t
+  + w_G G_t
+  + w_{\mathrm{trk}} L^{\mathrm{trk}}_t
+  + w_{\mathrm{DR}} (v^{\mathrm{DR}}_t)^2
+  + w_{\mathrm{peak}} (v^{\mathrm{peak}}_t)^2 \nonumber\\
+  &+ w_{\mathrm{SOC}} v^{\mathrm{SOC}}_t
+  + w_{\mathrm{ramp}} v^{\mathrm{ramp}}_t
+  + w_D D_t
+  )
+  + w_{\mathrm{term}} E_{\mathrm{term}},
+  \label{eq:full_optimization_objective}
+\end{align}
+subject to the power-balance, battery-dynamics, grid-exchange, DR, and safety constraints defined above. The peak, SOC, and ramp violation terms are
+\begin{align}
+  v^{\mathrm{peak}}_t
+  &=
+  \max(P_{\mathrm{imp},t}-P_{\mathrm{imp}}^{\max},0), \label{eq:peak_violation}\\
+  v^{\mathrm{SOC}}_t
+  &=
+  \max(\mathrm{SOC}_{\min}-\mathrm{SOC}_t,0)
+  +
+  \max(\mathrm{SOC}_t-\mathrm{SOC}_{\max},0), \label{eq:soc_violation}\\
+  v^{\mathrm{ramp}}_t
+  &=
+  \max\left(\left|P_{\mathrm{batt},t}-P_{\mathrm{batt},t-1}\right|-R_{\mathrm{batt}}^{\max},0\right).
+  \label{eq:ramp_violation}
+\end{align}
+Although \cref{eq:full_optimization_objective} is written as a deterministic optimization problem, the implemented controller solves the problem through reinforcement learning with safety projection.
+
+\section{Markov Decision Process Formulation}
+\label{sec:mdp_formulation}
+
+The control problem is formulated as a Markov decision process
+\begin{equation}
+  \mathcal{M}
+  =
+  \left(\mathcal{S},\mathcal{A},p,r,\rho_0,\Gamma\right),
+  \label{eq:mdp_tuple}
+\end{equation}
+where \(\mathcal{S}\) is the state space, \(\mathcal{A}\) is the action space, \(p(s_{t+1}|s_t,a_t)\) is the transition function, \(r(s_t,a_t)\) is the reward, \(\rho_0\) is the initial-state distribution, and \(\Gamma\) is the discount factor.
+
+The state \(s_t\) contains the variables needed for dispatch, including
+\begin{equation}
+  s_t =
+  \left[
+  \mathrm{SOC}_t,\,
+  P_{\mathrm{IT},t},\,
+  P_{\mathrm{cool},t},\,
+  P_{\mathrm{dc},t},\,
+  P_{\mathrm{pv},t},\,
+  c_t,\,
+  \gamma_t,\,
+  d_t,\,
+  P_{\mathrm{DR\_lim},t},\,
+  P_{\mathrm{grid\_ref},t},\,
+  \phi_t
+  \right],
+  \label{eq:state_vector}
+\end{equation}
+where \(\phi_t\) denotes calendar and forecast features. The action is the battery command
+\begin{equation}
+  a_t \in [-1,1],
+  \qquad
+  P_{\mathrm{batt},t} = a_t P_{\mathrm{batt}}^{\max},
+  \label{eq:action_mapping}
+\end{equation}
+or, in residual control, the action parameterizes a residual battery command around a greedy tracking prior.
+
+The transition applies the safe battery command, updates SOC using \cref{eq:bess_soc_update}, advances the exogenous data sequence, and computes grid exchange using \cref{eq:grid_power}. The reward is the negative of the weighted objective terms:
+\begin{equation}
+  r_t
+  =
+  -
+  \left(
+  w_C C_t
+  + w_G G_t
+  + w_{\mathrm{trk}} L^{\mathrm{trk}}_t
+  + w_{\mathrm{DR}} (v^{\mathrm{DR}}_t)^2
+  + w_{\mathrm{peak}} (v^{\mathrm{peak}}_t)^2
+  + w_D D_t
+  + \cdots
+  \right).
+  \label{eq:mdp_reward}
+\end{equation}
+The policy is a conditional distribution over actions,
+\begin{equation}
+  \pi(a_t|s_t),
+  \label{eq:policy}
+\end{equation}
+which is learned to maximize expected discounted return while the safety layer ensures that the physical battery action remains feasible.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Main variables and units used in the system model.}
+\label{tab:system_model_variables}
+\begin{tabularx}{\textwidth}{lllX}
+\toprule
+Symbol & Description & Unit & Notes \\
+\midrule
+\(t\) & Time-step index & -- & 15-minute dispatch index \\
+\(\Delta t\) & Dispatch interval & h & \(\Delta t=0.25\) h \\
+\(P_{\mathrm{IT},t}\) & IT load & kW & Data-center computing demand \\
+\(P_{\mathrm{cool},t}\) & Cooling load & kW & Exogenous in final evaluated controller \\
+\(P_{\mathrm{other},t}\) & Other auxiliary load & kW & Optional residual facility load \\
+\(P_{\mathrm{dc},t}\) & Total data-center load & kW & Sum of IT, cooling, and auxiliary demand \\
+\(P_{\mathrm{pv},t}\) & PV generation & kW & On-site renewable generation \\
+\(P_{\mathrm{net},t}\) & Net demand before battery & kW & \(P_{\mathrm{dc},t}-P_{\mathrm{pv},t}\) \\
+\(P_{\mathrm{batt},t}\) & Battery power & kW & Positive for discharge, negative for charge \\
+\(P_{\mathrm{ch},t}\) & Battery charging power & kW & Nonnegative \\
+\(P_{\mathrm{dis},t}\) & Battery discharging power & kW & Nonnegative \\
+\(P_{\mathrm{grid},t}\) & Net grid exchange & kW & Positive import, negative export \\
+\(P_{\mathrm{imp},t}\) & Grid import & kW & Nonnegative \\
+\(P_{\mathrm{exp},t}\) & Grid export & kW & Nonnegative \\
+\(\mathrm{SOC}_t\) & Battery state of charge & p.u. & Fraction of usable capacity \\
+\(E_{\mathrm{batt}}\) & Battery energy capacity & kWh & Rated storage capacity \\
+\(P_{\mathrm{grid\_ref},t}\) & VPP grid-power reference & kW & Tracking target \\
+\(P_{\mathrm{DR\_lim},t}\) & DR import limit & kW & Active when \(d_t=1\) \\
+\(c_t\) & Import electricity price & EUR/kWh & Purchase price \\
+\(\gamma_t\) & Carbon-intensity proxy & gCO\(_2\)/kWh & Used for import-based emissions \\
+\(C_t\) & Energy cost & EUR & Step cost \\
+\(G_t\) & Carbon emissions & kgCO\(_2\) & Step emissions \\
+\(H_t\) & Battery throughput & kWh & Charge plus discharge energy \\
+\(E_{\mathrm{term}}\) & Terminal SOC error & p.u. & Final SOC deviation from target \\
+\bottomrule
+\end{tabularx}
+\end{table}

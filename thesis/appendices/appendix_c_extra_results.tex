@@ -1,0 +1,57 @@
+\chapter{Additional Results}
+\label{app:extra_results}
+
+\section{Extra Controller Plots}
+\label{app:extra_controller_plots}
+
+This appendix records additional figures produced by the final evaluation pipeline. They are included as supporting material and should not replace the main result interpretation in \cref{sec:results_discussion}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{residual_v2_grid_import_vs_ref.png}
+  \caption{Residual Safe-SAC v2 grid import compared with the VPP reference.}
+  \label{fig:app_residual_v2_grid_import_vs_ref}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{residual_v2_tracking_error.png}
+  \caption{Residual Safe-SAC v2 VPP tracking error over the evaluation horizon.}
+  \label{fig:app_residual_v2_tracking_error}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{residual_v2_action_decomposition.png}
+  \caption{Residual Safe-SAC v2 action decomposition into greedy and learned residual components.}
+  \label{fig:app_residual_v2_action_decomposition}
+\end{figure}
+
+\section{Ablation or Sensitivity Results}
+\label{app:ablation_sensitivity_results}
+
+The project includes an ablation-study result table. In this thesis it is interpreted as reward or configuration sensitivity unless a row is explicitly associated with a retrained policy. This avoids overstating sensitivity results that reuse the same trajectory but recompute objective components.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Reward/configuration sensitivity cases recorded for Residual Safe-SAC v2.}
+\label{tab:app_ablation_sensitivity_cases}
+\begin{tabularx}{\textwidth}{p{0.32\textwidth}X}
+\toprule
+Case & Interpretation \\
+\midrule
+\texttt{residual\_v2\_full} & Full Residual Safe-SAC v2 objective and configuration. \\
+\texttt{no\_carbon\_reward} & Objective recomputed without the carbon reward contribution. \\
+\texttt{no\_terminal\_soc\_reward} & Objective recomputed without the terminal SOC reward contribution. \\
+\texttt{no\_degradation\_reward} & Objective recomputed without the degradation reward contribution. \\
+\texttt{no\_residual\_penalty} & Objective recomputed without the residual action penalty. \\
+\texttt{no\_safety\_layer} & Safety-disable row retained only where valid physics projection remained active. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Additional Trajectories}
+\label{app:additional_trajectories}
+
+Additional trajectory records, model outputs, and run logs are retained with the project artifacts. The most relevant thesis materials are the final consistent controller comparison tables, seed-specific Residual Safe-SAC v2 metrics, and the additional figures summarized in this appendix.

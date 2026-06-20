@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Main battery and system assumptions used in the VPP environment.}
+\label{tab:system_assumptions}
+\begin{tabular}{lr}
+\toprule
+Parameter & Value \\
+\midrule
+Battery energy capacity & \SI{4000}{kWh} \\
+Battery power limit & \SI{750}{kW} \\
+SOC minimum / maximum & 0.20 / 0.90 \\
+Reserve SOC & 0.30 \\
+Initial and terminal target SOC & 0.55 \\
+Charge / discharge efficiency & 0.95 / 0.95 \\
+Ramp limit per 15 minutes & \SI{300}{kW} \\
+Throughput degradation proxy & \SI{0.02}{EUR/kWh} \\
+PV capacity & \SI{1000}{kWp} \\
+Grid import contract limit & \SI{703.285}{kW} \\
+Dispatch interval & \SI{15}{min} \\
+\bottomrule
+\end{tabular}
+\end{table}

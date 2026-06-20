@@ -1,0 +1,157 @@
+\chapter{Dataset and Experimental Setup}
+\label{sec:dataset_experimental_setup}
+
+\section{Dataset Construction Overview}
+\label{sec:dataset_construction_overview}
+
+The experiments use the repository benchmark dataset \texttt{green\_dc\_vpp\_2019\_15min}. It covers the full year 2019 at 15-minute resolution and is designed for green data-center VPP control experiments. The dataset audit confirms 35,040 rows, 52 original columns before RL feature expansion, a start timestamp of 2019-01-01 00:00:00, and an end timestamp of 2019-12-31 23:45:00. The dispatch interval is therefore consistent with the system model value \(\Delta t=0.25~\mathrm{h}\).
+
+The dataset is a hybrid real-data benchmark, not a fully measured operational data-center VPP dataset. It combines public or user-provided time-series sources with modeled variables for cooling, PV scaling, carbon proxy, VPP reference, DR events, and forecasts. This distinction is important because final results should be interpreted as benchmark evidence for the proposed control method, not as field-trial evidence from a deployed VPP.
+
+\section{Source Data and Hybrid Benchmark Design}
+\label{sec:source_data_hybrid_design}
+
+The benchmark combines several source layers. The IT-load layer is derived from an NLR GenAI whole-facility inference profile, shifted to the 2019 calendar and resampled from 1-minute to 15-minute resolution. German grid, price, solar, and wind time series are taken from OPSD data for 2019 and converted or interpolated to the common 15-minute grid. Cooling and thermal patterns are taken from a cold-source control dataset and tiled over the 2019 horizon. The VPP service layer, including DR events and the VPP reference, is generated reproducibly because public measured VPP dispatch instructions were not available.
+
+The processed RL dataset adds normalized calendar features \(\sin(\mathrm{hour})\), \(\cos(\mathrm{hour})\), \(\sin(\mathrm{day})\), and \(\cos(\mathrm{day})\). Forecast columns for data-center demand, PV generation, and electricity price are preserved or generated without using future test information. The column audit confirms that the RL-ready dataset contains the original physical and service variables plus the four time-encoding features.
+
+\section{Data-Center Load Features}
+\label{sec:load_features}
+
+The main data-center electrical load variables are \(P_{\mathrm{IT}}\), \(P_{\mathrm{cool}}\), \(P_{\mathrm{other}}\), and \(P_{\mathrm{total\_dc}}\). The IT load represents the AI/data-center workload profile. The auxiliary load is modeled as a fixed fraction of IT load, and the total facility demand is the sum of IT, cooling, and auxiliary components. The dataset also includes AI utilization and a data-center demand forecast column used by the RL environment.
+
+\section{Cooling and Thermal Features}
+\label{sec:cooling_thermal_features}
+
+Cooling is represented by modeled cooling power and thermal-state variables. These include ambient temperature, inlet temperature, outlet temperature, temperature deviation, chiller usage, AHU usage, cooling action labels, and cooling action identifiers. The final evaluated controller treats cooling demand as exogenous, but these features keep the benchmark aligned with the thesis topic and support later extension to integrated battery-plus-cooling control.
+
+\section{PV, Price, Carbon, and Grid Features}
+\label{sec:pv_price_carbon_grid_features}
+
+The PV feature \(P_{\mathrm{pv}}\) is created by scaling a German solar profile to a 1000 kWp local PV plant. Electricity price is based on German day-ahead market data and converted to EUR/kWh for controller use. The carbon variable is a renewable-share-based proxy in gCO\(_2\)/kWh; it is not a measured carbon-intensity feed. Grid-context features include German grid load, grid load forecast, solar generation, wind generation, and a static grid-import contract limit.
+
+\section{Demand-Response Event Construction}
+\label{sec:dr_event_construction}
+
+The DR layer is generated from high-price and high-grid-load conditions. Active DR events are represented by the binary variable \texttt{DR\_active}. The event import limit is stored in \texttt{DR\_import\_limit\_kW}; the inactive periods contain missing values in this raw event-limit column, which explains the missing values reported in the dataset audit. For model convenience, \texttt{DR\_import\_limit\_for\_model\_kW} provides a finite value for every row, with inactive intervals assigned a large nonbinding limit. The dataset description reports 416 DR intervals, corresponding to 104 hours.
+
+\section{Train/Validation/Test Split}
+\label{sec:train_validation_test_split}
+
+The benchmark uses a chronological split. January to June is used for training, July to September for validation, and October to December for testing. The dataset audit reports 17,376 training rows, 8,832 validation rows, and 8,832 test rows. The final thesis evaluation uses the complete test split, from 2019-10-01 to 2019-12-31, corresponding to a 92-day evaluation horizon.
+
+\section{Battery and System Assumptions}
+\label{sec:battery_system_assumptions_setup}
+
+\Cref{tab:battery_system_assumptions} summarizes the main battery and system assumptions used consistently across controllers. These values are loaded from the project battery and system assumptions record. The same assumptions are used for the baselines and RL controllers so that differences in performance are due to controller behavior rather than different physical limits.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Battery and system assumptions used in the experiments.}
+\label{tab:battery_system_assumptions}
+\begin{tabular}{lll}
+\toprule
+Parameter & Value & Unit or meaning \\
+\midrule
+Battery energy capacity & 4000.0 & kWh \\
+Battery power limit & 750.0 & kW \\
+Minimum SOC & 0.20 & p.u. \\
+Maximum SOC & 0.90 & p.u. \\
+Reserve SOC & 0.30 & p.u. \\
+Initial SOC & 0.55 & p.u. \\
+Charge efficiency & 0.95 & -- \\
+Discharge efficiency & 0.95 & -- \\
+Ramp limit & 300.0 & kW per 15 min \\
+Degradation cost proxy & 0.02 & EUR/kWh throughput \\
+PV capacity & 1000.0 & kWp \\
+Auxiliary load fraction & 0.05 & fraction of IT load \\
+Grid import contract limit & 703.285 & kW \\
+Dispatch resolution & 15 & min \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Controllers Compared}
+\label{sec:controllers_compared}
+
+Eight controllers are compared. The no-battery controller provides the physical reference case without storage flexibility. The rule-based, time-of-use self-consumption, carbon-aware, and greedy-tracking controllers provide deterministic engineering baselines. Direct Safe-SAC learns the full battery action. Residual Safe-SAC and Residual Safe-SAC v2 learn corrections around a greedy tracking prior, with the v2 version using improved residual regularization, terminal recovery, and consistent safety logging.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Controller definitions used in the experimental comparison.}
+\label{tab:controller_definitions}
+\begin{tabularx}{\textwidth}{p{0.25\textwidth}X}
+\toprule
+Controller & Definition \\
+\midrule
+\texttt{no\_battery} & Battery disabled; grid power equals data-center demand minus PV generation. \\
+\texttt{rule\_based} & Heuristic controller that charges or discharges based on PV surplus, price, peak, and DR conditions. \\
+\texttt{tou\_self\_consumption} & Time-of-use and self-consumption heuristic that charges during favorable periods and discharges during high-price or high-import periods. \\
+\texttt{carbon\_aware} & Heuristic controller that uses the carbon proxy to encourage charging in lower-carbon periods and discharging in higher-carbon or constrained periods. \\
+\texttt{greedy\_tracking} & One-step controller that prioritizes immediate reduction of VPP tracking error subject to battery constraints. \\
+Direct Safe-SAC & SAC policy outputs the full battery command, followed by the safety projection layer. \\
+Residual Safe-SAC & SAC policy outputs a residual correction around the greedy tracking prior. \\
+Residual Safe-SAC v2 & Final proposed residual controller with improved residual regularization, reward scaling, observation design, terminal SOC recovery, and safety consistency. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Evaluation Metrics}
+\label{sec:evaluation_metrics_setup}
+
+The evaluation metrics are selected to measure economic performance, grid-service quality, data-center safety, and battery usage. All controllers are evaluated using the same metric functions and the same test horizon. Residual Safe-SAC v2 is additionally reported across multiple seeds.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Dataset feature groups used for the green data-center VPP benchmark.}
+\label{tab:dataset_feature_groups}
+\begin{tabularx}{\textwidth}{p{0.23\textwidth}p{0.35\textwidth}X}
+\toprule
+Feature group & Main columns & Role in experiments \\
+\midrule
+Data-center load & \texttt{P\_IT\_kW}, \texttt{P\_other\_kW}, \texttt{P\_total\_dc\_kW}, \texttt{ai\_utilization}, \texttt{Pdc\_forecast\_kW} & Facility demand and workload state. \\
+Cooling and thermal & \texttt{P\_cooling\_kW}, \texttt{PUE\_model}, \texttt{ambient\_temp\_C}, \texttt{inlet\_temp\_C}, \texttt{outlet\_temp\_C}, \texttt{temperature\_deviation\_C}, \texttt{chiller\_usage\_pct}, \texttt{ahu\_usage\_pct} & Cooling load, PUE, and thermal operating context. \\
+PV and grid & \texttt{Ppv\_kW}, \texttt{Ppv\_forecast\_kW}, \texttt{grid\_load\_MW}, \texttt{grid\_import\_contract\_limit\_kW} & Renewable generation and grid-capacity context. \\
+Price and carbon & \texttt{price\_buy\_EUR\_per\_kWh}, \texttt{price\_sell\_EUR\_per\_kWh}, \texttt{price\_forecast\_EUR\_per\_kWh}, \texttt{carbon\_gCO2\_per\_kWh\_proxy}, \texttt{renewable\_share\_proxy} & Economic and carbon-aware dispatch signals. \\
+DR and VPP service & \texttt{Pgrid\_ref\_kW}, \texttt{DR\_active}, \texttt{DR\_import\_limit\_kW}, \texttt{DR\_import\_limit\_for\_model\_kW}, \texttt{DR\_required\_reduction\_kW} & Grid-reference tracking and DR compliance. \\
+Time and split & \texttt{hour\_of\_day}, \texttt{day\_of\_week}, \texttt{month}, \texttt{sin\_hour}, \texttt{cos\_hour}, \texttt{sin\_day}, \texttt{cos\_day}, \texttt{split} & Calendar encoding and reproducible data partitioning. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evaluation metrics reported for controller comparison.}
+\label{tab:evaluation_metrics}
+\begin{tabularx}{\textwidth}{p{0.30\textwidth}X}
+\toprule
+Metric & Meaning \\
+\midrule
+Daily cost & Average electricity cost over the evaluation horizon. \\
+Objective value & Weighted objective used for controller comparison. \\
+Carbon emissions & Import-based emissions using the carbon proxy. \\
+Imported energy & Total grid import energy. \\
+Exported energy & Total grid export energy. \\
+PV self-consumption & PV energy consumed locally rather than exported when computable. \\
+Maximum grid import & Peak grid-import value over the horizon. \\
+VPP RMSE & Root mean square error between grid power and VPP reference. \\
+VPP MAE & Mean absolute error between grid power and VPP reference. \\
+DR success & Percentage of DR intervals without import-limit violation. \\
+DR violation energy & Energy above the DR import limit during active events. \\
+Battery throughput & Total charge plus discharge energy. \\
+Equivalent full cycles & Throughput normalized by battery capacity. \\
+Terminal SOC error & Absolute final SOC deviation from the target SOC. \\
+Hard clip fraction & Fraction of steps where the safety layer clipped an infeasible action. \\
+Soft coach fraction & Fraction of steps where the controller was softly adjusted or coached by safety logic. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproducibility Settings}
+\label{sec:reproducibility_settings}
+
+The project uses explicit configuration files, fixed data splits, saved processed datasets, saved controller trajectories, and saved result tables. The dataset audit and RL-ready column audit are retained as reproducibility artifacts. Final controller comparisons are generated from saved evaluation outputs rather than from manually edited values. Multi-seed Residual Safe-SAC v2 experiments use seed-specific model files and seed-specific logs to avoid overwriting previous runs.

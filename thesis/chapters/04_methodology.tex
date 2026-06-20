@@ -1,0 +1,299 @@
+\chapter{Reinforcement Learning Methodology}
+\label{sec:methodology}
+
+\section{Motivation for Reinforcement Learning}
+\label{sec:motivation_for_rl}
+
+The green data-center VPP problem is sequential: a battery action taken at one 15-minute interval changes future state of charge (SOC), future reserve margin, future ability to satisfy demand-response (DR) limits, and future ability to track the VPP reference. Rule-based controllers can encode useful operating logic, but they are difficult to tune when cost, carbon emissions, reference tracking, DR compliance, battery wear, and terminal SOC fairness interact. Reinforcement learning (RL) is therefore used as a policy-learning method for this constrained sequential dispatch problem \cite{zhou2025drlvpp,tian2025marlvpp,hu2022sacmicrogrid}.
+
+The goal is not to prove global optimality. The goal is to improve constraint-aware operation in the simulated hybrid benchmark by learning battery dispatch decisions while a safety projection layer enforces physical feasibility. This design reflects the practical limitation that reward penalties alone may not prevent unsafe actions in energy-management systems \cite{ceusters2023saferl,yu2024microgridsac}.
+
+\section{Soft Actor-Critic Background}
+\label{sec:sac_background}
+
+Soft Actor-Critic (SAC) is an off-policy actor-critic algorithm for continuous-control problems. It optimizes a maximum-entropy objective in which the policy seeks both high expected return and sufficient action entropy:
+\begin{equation}
+  J(\pi)
+  =
+  \sum_{t=0}^{T-1}
+  \mathbb{E}_{(s_t,a_t)\sim\rho_\pi}
+  \left[
+    r(s_t,a_t)
+    +
+    \alpha \mathcal{H}\left(\pi(\cdot|s_t)\right)
+  \right],
+  \label{eq:sac_max_entropy_objective}
+\end{equation}
+where \(s_t\) is the state, \(a_t\) is the action, \(r(s_t,a_t)\) is the reward, \(\rho_\pi\) is the state-action distribution induced by policy \(\pi\), and \(\alpha\) is the entropy temperature. SAC is used here because battery dispatch is a continuous action and because entropy regularization can improve exploration during training \cite{hu2022sacmicrogrid,yu2024microgridsac}.
+
+For critic learning, SAC uses a bootstrapped target of the form
+\begin{equation}
+  y_t
+  =
+  r_t
+  +
+  \Gamma
+  \left[
+    \min_{i=1,2} Q_{\bar{\theta}_i}(s_{t+1},a_{t+1})
+    -
+    \alpha \log \pi_\phi(a_{t+1}|s_{t+1})
+  \right],
+  \label{eq:sac_critic_target}
+\end{equation}
+where \(Q_{\bar{\theta}_i}\) are target critics, \(\Gamma\) is the discount factor, and \(a_{t+1}\sim\pi_\phi(\cdot|s_{t+1})\). The actor objective is
+\begin{equation}
+  J_\pi(\phi)
+  =
+  \mathbb{E}_{s_t\sim\mathcal{D},\,a_t\sim\pi_\phi}
+  \left[
+    \alpha \log \pi_\phi(a_t|s_t)
+    -
+    \min_{i=1,2} Q_{\theta_i}(s_t,a_t)
+  \right],
+  \label{eq:sac_actor_objective}
+\end{equation}
+where \(\mathcal{D}\) is the replay buffer. The entropy temperature can be tuned by minimizing
+\begin{equation}
+  J(\alpha)
+  =
+  \mathbb{E}_{a_t\sim\pi_\phi}
+  \left[
+    -\alpha
+    \left(
+      \log \pi_\phi(a_t|s_t) + \bar{\mathcal{H}}
+    \right)
+  \right],
+  \label{eq:sac_temperature_objective}
+\end{equation}
+with target entropy \(\bar{\mathcal{H}}\).
+
+\section{Direct Safe-SAC Controller}
+\label{sec:direct_safesac_controller}
+
+In the direct Safe-SAC controller, the policy outputs the full normalized battery action:
+\begin{equation}
+  a_t \in [-1,1].
+  \label{eq:direct_action_space}
+\end{equation}
+The normalized action is mapped to a physical battery command by
+\begin{equation}
+  P^{\mathrm{cmd}}_{\mathrm{batt},t}
+  =
+  a_t P^{\max}_{\mathrm{batt}},
+  \label{eq:direct_action_mapping}
+\end{equation}
+where positive power denotes discharge and negative power denotes charge. The command is not applied directly. It is first passed through the safety projection layer:
+\begin{equation}
+  P^{\mathrm{safe}}_{\mathrm{batt},t}
+  =
+  \Pi_{\mathrm{safe}}
+  \left(
+    P^{\mathrm{cmd}}_{\mathrm{batt},t};
+    s_t
+  \right).
+  \label{eq:direct_safe_projection}
+\end{equation}
+This variant lets SAC learn the entire battery dispatch policy, but it can struggle to discover accurate VPP tracking behavior when the reward also contains cost, carbon, DR, degradation, ramp, and terminal SOC terms.
+
+\section{Greedy Tracking Prior}
+\label{sec:greedy_tracking_prior}
+
+The greedy tracking prior is a deterministic one-step controller that selects a battery command to reduce the instantaneous VPP tracking error. Ignoring safety constraints, the desired battery power is
+\begin{equation}
+  P^{\mathrm{greedy}}_{\mathrm{batt},t}
+  =
+  P_{\mathrm{net},t}
+  -
+  P_{\mathrm{grid\_ref},t},
+  \label{eq:greedy_unconstrained}
+\end{equation}
+because \(P_{\mathrm{grid},t}=P_{\mathrm{net},t}-P_{\mathrm{batt},t}\). The prior is then clipped and projected through the same physical safety logic used by the learned controllers. This prior is not multi-objective; it is useful because it provides a strong tracking baseline against which the RL policy can learn corrections.
+
+\section{Residual Safe-SAC Controller}
+\label{sec:residual_safesac_controller}
+
+Residual Safe-SAC changes the learning problem by making the policy output a correction around the greedy prior rather than the full dispatch command. The residual command is
+\begin{equation}
+  P^{\mathrm{cmd}}_{\mathrm{batt},t}
+  =
+  P^{\mathrm{greedy}}_{\mathrm{batt},t}
+  +
+  \Delta P^{\mathrm{RL}}_{\mathrm{batt},t}.
+  \label{eq:residual_action}
+\end{equation}
+The residual action is bounded by a residual power limit:
+\begin{equation}
+  \Delta P^{\mathrm{RL}}_{\mathrm{batt},t}
+  =
+  a_t P^{\max}_{\mathrm{res}},
+  \qquad
+  P^{\max}_{\mathrm{res}}
+  =
+  \beta_{\mathrm{res}} P^{\max}_{\mathrm{batt}},
+  \label{eq:residual_power_limit}
+\end{equation}
+where \(\beta_{\mathrm{res}}\in(0,1]\) is the residual power-limit fraction. The safe action is then
+\begin{equation}
+  P^{\mathrm{safe}}_{\mathrm{batt},t}
+  =
+  \Pi_{\mathrm{safe}}
+  \left(
+    P^{\mathrm{greedy}}_{\mathrm{batt},t}
+    +
+    \Delta P^{\mathrm{RL}}_{\mathrm{batt},t};
+    s_t
+  \right).
+  \label{eq:residual_safe_projection}
+\end{equation}
+This architecture preserves the useful behavior of the greedy controller while allowing the RL policy to improve cost, carbon, battery wear, DR reliability, and terminal SOC behavior.
+
+\section{Residual Safe-SAC v2 Controller}
+\label{sec:residual_safesac_v2_controller}
+
+Residual Safe-SAC v2 is the final proposed controller. It keeps the residual structure but improves the implementation through stronger residual regularization, clearer reward scaling, terminal SOC recovery shaping, and consistent safety logging. The command is
+\begin{equation}
+  P^{\mathrm{cmd}}_{\mathrm{batt},t}
+  =
+  \alpha_g P^{\mathrm{greedy}}_{\mathrm{batt},t}
+  +
+  \Delta P^{\mathrm{RL}}_{\mathrm{batt},t},
+  \label{eq:residual_v2_action}
+\end{equation}
+where \(\alpha_g\) is the greedy-blending coefficient. The residual penalty is
+\begin{equation}
+  L^{\mathrm{res}}_t
+  =
+  \left(
+    \frac{\Delta P^{\mathrm{RL}}_{\mathrm{batt},t}}
+    {P^{\max}_{\mathrm{res}}}
+  \right)^2.
+  \label{eq:residual_action_penalty}
+\end{equation}
+This term discourages unnecessary residual activity and helps reduce battery throughput. Compared with direct Safe-SAC, Residual Safe-SAC v2 does not ask the policy to learn basic tracking from scratch. Compared with the first residual version, it uses a more controlled residual magnitude and better terminal-SOC recovery behavior.
+
+\section{Safety Projection Layer}
+\label{sec:method_safety_projection_layer}
+
+The safety projection layer maps the raw command into the closest feasible command under battery and grid-facing constraints:
+\begin{equation}
+  P^{\mathrm{safe}}_{\mathrm{batt},t}
+  =
+  \Pi_{\mathrm{safe}}
+  \left(
+    P^{\mathrm{cmd}}_{\mathrm{batt},t}
+  \right).
+  \label{eq:safe_projection_operator}
+\end{equation}
+The projection enforces battery power limits, SOC feasibility, reserve SOC, ramp limits, and, where possible, DR and grid-contract constraints. The environment logs \(P^{\mathrm{cmd}}_{\mathrm{batt},t}\), \(P^{\mathrm{safe}}_{\mathrm{batt},t}\), hard clipping, soft coaching, and safety-correction magnitudes. This separation is important because it allows the thesis to distinguish learned intent from physically applied dispatch.
+
+\section{Reward Design}
+\label{sec:method_reward_design}
+
+The reward is the negative weighted sum of operational penalties:
+\begin{align}
+  r_t = -(&
+  w_{\mathrm{trk}} L^{\mathrm{trk}}_t
+  + w_C C_t
+  + w_G G_t
+  + w_D D_t
+  + w_{\mathrm{DR}} (v^{\mathrm{DR}}_t)^2
+  + w_{\mathrm{peak}} (v^{\mathrm{peak}}_t)^2 \nonumber\\
+  &+
+  w_{\mathrm{SOC}} v^{\mathrm{SOC}}_t
+  + w_{\mathrm{resv}} v^{\mathrm{resv}}_t
+  + w_{\mathrm{ramp}} v^{\mathrm{ramp}}_t
+  + w_{\mathrm{res}} L^{\mathrm{res}}_t
+  + w_{\mathrm{term}} L^{\mathrm{term}}_t
+  ).
+  \label{eq:method_reward}
+\end{align}
+The terminal SOC penalty is applied at the end of the episode as
+\begin{equation}
+  L^{\mathrm{term}}_T
+  =
+  \left|
+    \mathrm{SOC}_{T}
+    -
+    \mathrm{SOC}_{\mathrm{target}}
+  \right|,
+  \label{eq:terminal_soc_penalty_method}
+\end{equation}
+and is zero or gradually shaped during earlier steps depending on the experiment configuration. Residual Safe-SAC v2 increases terminal recovery pressure near the end of an episode so that short-term tracking or cost gains do not leave the battery unfairly depleted.
+
+\section{Training and Evaluation Pipeline}
+\label{sec:training_evaluation_pipeline}
+
+The pipeline starts from the hybrid data-center VPP dataset and builds an environment with split-aware normalization. During training, SAC samples actions, the safety layer projects them, the environment applies the physical transition, and the transition is stored in the replay buffer. Evaluation is deterministic and uses the same metric definitions as the baselines. Final thesis evaluation is performed on the held-out 92-day test period.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.9cm,
+    block/.style={draw, rounded corners, align=center, minimum width=2.6cm, minimum height=0.8cm},
+    arrow/.style={->, thick}
+  ]
+    \node[block, fill=blue!8] (dataset) {Dataset};
+    \node[block, fill=cyan!8, right=of dataset] (env) {Environment};
+    \node[block, fill=yellow!10, right=of env] (policy) {Policy action};
+    \node[block, fill=orange!10, below=of policy] (safety) {Safety\\projection};
+    \node[block, fill=green!10, left=of safety] (transition) {Physical\\transition};
+    \node[block, fill=purple!8, left=of transition] (reward) {Reward};
+    \node[block, fill=gray!10, below=of transition] (buffer) {Replay\\buffer};
+    \node[block, fill=red!8, right=of buffer] (update) {SAC update};
+    \node[block, fill=teal!8, below=of reward] (eval) {Evaluation};
+
+    \draw[arrow] (dataset) -- (env);
+    \draw[arrow] (env) -- (policy);
+    \draw[arrow] (policy) -- (safety);
+    \draw[arrow] (safety) -- (transition);
+    \draw[arrow] (transition) -- (reward);
+    \draw[arrow] (reward) -- (buffer);
+    \draw[arrow] (buffer) -- (update);
+    \draw[arrow] (update.east) -- ++(0.8,0) |- (policy.south);
+    \draw[arrow] (reward) -- (eval);
+    \draw[arrow] (transition.north) -- ++(0,0.35) -| (env.south);
+  \end{tikzpicture}
+  \caption{Training and evaluation flow for the Safe-SAC green data-center VPP controller.}
+  \label{fig:method_training_flowchart}
+\end{figure}
+
+\section{Algorithm Summary}
+\label{sec:algorithm_summary}
+
+\begin{algorithm}[htbp]
+\caption{Residual Safe-SAC v2 training}
+\label{alg:residual_safesac_v2_training}
+\begin{algorithmic}[1]
+\Require Dataset split, environment \(E\), replay buffer \(\mathcal{D}\), SAC policy \(\pi_\phi\), critics \(Q_{\theta_1},Q_{\theta_2}\)
+\For{each training episode}
+  \State Reset environment and observe \(s_0\)
+  \For{each time step \(t\)}
+    \State Compute greedy prior \(P^{\mathrm{greedy}}_{\mathrm{batt},t}\) using \cref{eq:greedy_unconstrained}
+    \State Sample residual action \(a_t \sim \pi_\phi(\cdot|s_t)\)
+    \State Map \(a_t\) to \(\Delta P^{\mathrm{RL}}_{\mathrm{batt},t}\)
+    \State Form \(P^{\mathrm{cmd}}_{\mathrm{batt},t}\) using \cref{eq:residual_v2_action}
+    \State Project \(P^{\mathrm{cmd}}_{\mathrm{batt},t}\) with \cref{alg:safety_projection_layer}
+    \State Apply \(P^{\mathrm{safe}}_{\mathrm{batt},t}\), observe \(r_t,s_{t+1}\), and log constraint terms
+    \State Store \((s_t,a_t,r_t,s_{t+1})\) in \(\mathcal{D}\)
+    \State Update critics, actor, and entropy temperature from mini-batches of \(\mathcal{D}\)
+  \EndFor
+\EndFor
+\State Evaluate the deterministic policy on validation and test splits
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Safety projection layer}
+\label{alg:safety_projection_layer}
+\begin{algorithmic}[1]
+\Require Command \(P^{\mathrm{cmd}}_{\mathrm{batt},t}\), state \(s_t\), previous battery power \(P_{\mathrm{batt},t-1}\), SOC\(_t\)
+\State Clip command to battery power bounds
+\State Clip command to ramp bound around \(P_{\mathrm{batt},t-1}\)
+\State Compute feasible charge and discharge limits from SOC bounds
+\State Enforce reserve SOC if reserve mode is active
+\State Adjust command to reduce DR or grid-contract violation when feasible
+\State Set \(P^{\mathrm{safe}}_{\mathrm{batt},t}\) to the projected command
+\State Log raw command, safe command, clipping flags, and correction magnitude
+\State \Return \(P^{\mathrm{safe}}_{\mathrm{batt},t}\)
+\end{algorithmic}
+\end{algorithm}

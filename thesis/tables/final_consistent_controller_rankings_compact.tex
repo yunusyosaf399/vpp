@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Compact ranking summary for the consistent test-set evaluation. Lower average rank indicates a better aggregate tradeoff.}
+\label{tab:final_consistent_controller_rankings_compact}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Controller & Cost & Obj. & CO\(_2\) & RMSE & DR & DR viol. & Term. SOC & Avg. \\
+\midrule
+Residual Safe-SAC v2 & 5.0 & 1.0 & 3.0 & 4.0 & 3.0 & 3.0 & 2.0 & 3.000 \\
+Residual Safe-SAC & 1.0 & 3.0 & 1.0 & 6.0 & 2.0 & 2.0 & 8.0 & 3.286 \\
+TOU self-consumption & 3.0 & 5.0 & 4.0 & 1.0 & 5.0 & 5.0 & 5.0 & 4.000 \\
+Greedy tracking & 6.0 & 4.0 & 6.0 & 3.0 & 4.0 & 4.0 & 4.0 & 4.429 \\
+Rule-based & 2.0 & 7.0 & 2.0 & 2.0 & 6.0 & 7.0 & 6.0 & 4.571 \\
+Direct Safe-SAC & 8.0 & 8.0 & 8.0 & 7.0 & 1.0 & 1.0 & 3.0 & 5.143 \\
+Carbon-aware & 4.0 & 6.0 & 5.0 & 5.0 & 6.0 & 6.0 & 7.0 & 5.571 \\
+No battery & 7.0 & 2.0 & 7.0 & 8.0 & 8.0 & 8.0 & 1.0 & 5.857 \\
+\bottomrule
+\end{tabular}
+\end{table}

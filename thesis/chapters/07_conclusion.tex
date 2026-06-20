@@ -1,0 +1,45 @@
+\chapter{Conclusion and Future Work}
+\label{sec:conclusion}
+
+\section{Summary of the Research Problem}
+\label{sec:conclusion_research_problem}
+
+This thesis addressed the problem of operating a green data center as a virtual power plant (VPP) resource. The motivation was that modern data centers are large electrical loads, but they also contain controllable flexibility through battery storage, local PV generation, cooling-related demand, and grid-interactive operation. The research problem was to coordinate these resources for VPP participation while respecting data-center constraints such as state-of-charge safety, demand-response compliance, peak import limits, battery wear, and terminal SOC fairness.
+
+\section{Summary of the Proposed Method}
+\label{sec:conclusion_proposed_method}
+
+The proposed method models the green data center as a VPP environment with data-center demand, cooling-related load, PV generation, battery storage, electricity price, carbon proxy, demand-response limits, and grid-reference tracking. The main controller is Residual Safe-SAC v2. It combines a greedy VPP tracking prior with a learned residual SAC policy and a safety projection layer that maps raw battery commands to feasible actions before they are applied.
+
+\section{Main Findings}
+\label{sec:conclusion_main_findings}
+
+The final consistent test evaluation shows that Residual Safe-SAC v2 achieved the best overall multi-objective tradeoff among the compared controllers. It did not dominate every single metric, but it produced the best average-rank result and the best objective rank while balancing VPP tracking, DR compliance, terminal SOC fairness, and battery throughput. The no-battery case confirmed that passive operation has weak VPP tracking and DR performance. Greedy tracking achieved stronger pure RMSE than Residual Safe-SAC v2, but with a weaker overall tradeoff. Direct Safe-SAC achieved perfect DR success, but with weaker cost, objective, and tracking performance.
+
+\section{Answer to Research Questions}
+\label{sec:conclusion_research_questions}
+
+The first research question asked how a green data center can be modeled as a VPP while preserving data-center-specific constraints. This thesis answered it by formulating a system model that includes IT load, cooling load, PV generation, battery storage, grid import/export, price, carbon proxy, DR events, VPP reference tracking, and safety constraints.
+
+The second research question asked whether a Safe-SAC based controller can improve grid-service participation compared with deterministic and heuristic baselines. The results show that learned safe control can improve the multi-objective tradeoff, especially when combined with a structured tracking prior.
+
+The third research question asked whether a residual policy around a greedy prior can improve on direct Safe-SAC. The final results support this: Residual Safe-SAC v2 outperformed direct Safe-SAC in objective value, cost, carbon, and VPP tracking while retaining strong DR compliance.
+
+The fourth research question asked what tradeoffs appear across cost, carbon, DR, VPP tracking, battery use, and terminal SOC. The results show that no single controller is best in all metrics. Residual Safe-SAC v2 is best interpreted as the most balanced controller in the final benchmark, not as a universally superior policy.
+
+\section{Scientific and Engineering Contributions}
+\label{sec:conclusion_contributions}
+
+The scientific contribution is an integrated RL formulation for green data-center VPP operation that combines grid-reference tracking, DR compliance, carbon-aware operation, and safety-aware battery dispatch. The engineering contribution is a reproducible Python benchmark workflow with dataset preparation, baseline controllers, Safe-SAC variants, safety projection, multi-seed evaluation, and thesis-ready result tables and figures.
+
+\section{Limitations}
+\label{sec:conclusion_limitations}
+
+The study has several limitations. The dataset is a hybrid benchmark, not a fully measured operational data-center VPP. The carbon signal is proxy-based rather than a measured real-time carbon-intensity feed. Cooling is included as a load and thermal feature set, but it is not yet fully closed-loop controlled in the final evaluated implementation. Battery degradation is represented by a throughput proxy rather than an electrochemical aging model. DR events are constructed from available data rather than market-settled real DR dispatch instructions. The work has no hardware-in-the-loop validation, and the final Residual Safe-SAC v2 evaluation uses a limited number of random seeds.
+
+\section{Future Work}
+\label{sec:conclusion_future_work}
+
+Future work should integrate real data-center telemetry, including measured IT load, cooling operation, battery state, and grid-meter data. The action space should be extended to include workload shifting and thermal dynamics, so that cooling and IT flexibility can be controlled together with battery dispatch. Real-time carbon-intensity data should replace the current proxy signal, and the battery model should be improved with a more detailed degradation formulation.
+
+Further work should compare the proposed controller with model-predictive control, deploy the environment as a digital twin, and extend the formulation to a multi-data-center VPP. Forecast uncertainty should be modeled explicitly through uncertainty-aware prediction and robust or risk-sensitive control. Finally, hardware-in-the-loop or real-time simulation validation is needed before operational deployment claims can be made.

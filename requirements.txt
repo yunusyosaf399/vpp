@@ -1,0 +1,11 @@
+numpy
+pandas
+matplotlib
+scikit-learn
+gymnasium
+stable-baselines3
+pyyaml
+tqdm
+rich
+pyarrow
+pytest

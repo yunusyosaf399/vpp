@@ -1,0 +1,127 @@
+\chapter{Environment and Training Configuration}
+\label{app:hyperparameters}
+
+\section{Environment Configuration}
+\label{app:environment_configuration}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Environment configuration used for the RL experiments.}
+\label{tab:app_environment_configuration}
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Episode length & 96 steps \\
+Timestep & 0.25 h \\
+Grid export & Enabled \\
+Grid import only & False \\
+Terminal SOC target & Configured default or initial SOC \\
+Control mode for v2 & Residual SAC \\
+Residual power limit fraction & 0.20 \\
+Greedy prior & Enabled \\
+Greedy blend coefficient & 1.0 \\
+Safety layer & Enabled \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reward Weights}
+\label{app:reward_weights}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Residual Safe-SAC v2 reward weights.}
+\label{tab:app_reward_weights}
+\begin{tabular}{lr}
+\toprule
+Reward term & Weight \\
+\midrule
+Tracking & 15.00 \\
+Cost & 0.10 \\
+Carbon & 0.02 \\
+Degradation & 0.08 \\
+Residual action & 0.10 \\
+DR violation & 40.00 \\
+Peak violation & 20.00 \\
+SOC violation & 60.00 \\
+Reserve SOC & 2.00 \\
+Terminal SOC & 20.00 \\
+SOC target & 1.00 \\
+Ramp & 0.05 \\
+Tracking loss & Huber \\
+Huber delta & 75.0 kW \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{SAC Hyperparameters}
+\label{app:sac_hyperparameters}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{SAC training hyperparameters from the project configuration.}
+\label{tab:app_sac_hyperparameters}
+\begin{tabular}{ll}
+\toprule
+Hyperparameter & Value \\
+\midrule
+Algorithm & SAC \\
+Total timesteps & 100,000 \\
+Learning rate & 0.0003 \\
+Replay buffer size & 300,000 \\
+Batch size & 256 \\
+Discount factor & 0.99 \\
+Target smoothing coefficient & 0.005 \\
+Train frequency & 1 \\
+Gradient steps & 1 \\
+Learning starts & 5,000 \\
+Entropy coefficient & Automatic \\
+Device & Automatic \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Training Seeds}
+\label{app:training_seeds}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Training seeds used for Residual Safe-SAC v2 multi-seed evaluation.}
+\label{tab:app_training_seeds}
+\begin{tabular}{ll}
+\toprule
+Experiment & Seeds \\
+\midrule
+Residual Safe-SAC v2 final comparison & 1, 2, 3 \\
+Default single-seed smoke/training configuration & 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation Settings}
+\label{app:evaluation_settings}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evaluation settings used for final reporting.}
+\label{tab:app_evaluation_settings}
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Evaluation split & Test \\
+Evaluation period & 2019-10-01 to 2019-12-31 \\
+Evaluation horizon & 92 days \\
+Policy evaluation & Deterministic \\
+Initial SOC & 0.55 \\
+Controller comparison & Same battery assumptions and metric functions \\
+Residual v2 reporting & Mean and standard deviation across seed-specific models \\
+\bottomrule
+\end{tabular}
+\end{table}

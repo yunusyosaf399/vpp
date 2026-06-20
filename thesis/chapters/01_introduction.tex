@@ -1,0 +1,122 @@
+\chapter{Introduction}
+\label{sec:introduction}
+
+\section{Background and Motivation}
+\label{sec:introduction_background_motivation}
+
+Electric power systems are increasingly operated with variable renewable generation, electrified demand, and tighter local grid constraints. In this setting, large flexible loads can become operational resources rather than passive consumers. Data centers are especially relevant because their electricity demand is large, continuous, and increasingly connected to renewable-energy procurement, carbon targets, and grid-capacity concerns \cite{stretched2023datacentergrid,ziaei2025datacenters,grochulska2025greendc}. A green data center with on-site photovoltaic (PV) generation, battery energy storage, and controllable grid exchange can therefore contribute to power-system operation if its flexibility is coordinated safely.
+
+The engineering challenge is that data-center flexibility is not free. Information-technology (IT) service demand, cooling demand, battery state of charge (SOC), peak import limits, demand-response (DR) requirements, and operational reliability must all be respected. This thesis addresses that challenge by treating a green data center as a virtual power plant (VPP) and by controlling its grid-facing behavior with reinforcement learning (RL). The final proposed controller is Residual Safe-SAC v2, which combines a virtual-power-plant tracking prior with a learned residual policy and an explicit safety layer.
+
+\section{Data Centers as Emerging Flexible Energy Assets}
+\label{sec:data_centers_flexible_assets}
+
+Modern data centers are no longer only passive electrical loads. Their flexibility can come from battery energy storage systems (BESS), uninterruptible power supply reserve, thermal inertia in cooling systems, workload scheduling, local renewable generation, and controllable import from the grid. Prior work has studied data-center energy efficiency, cooling control, and demand-response participation, showing that data centers can expose useful flexibility when service and thermal constraints are handled carefully \cite{chi2021datacenter,vesa2020drdatacenter,coolingdqn,chang2025carbonneutraldc}.
+
+In this thesis, the controllable asset is the battery/grid-interaction layer of a green data center. The controller observes data-center load, cooling load, PV generation, electricity price, carbon-intensity proxy, DR signals, and a VPP reference. It then coordinates BESS dispatch to reduce cost, support DR, limit peak import, and track a grid-power reference while maintaining safety constraints. Cooling is included as part of the facility load model and benchmark signals, but the final evaluated action space focuses on battery dispatch.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{1.jpeg}
+  \caption{Conceptual architecture of a virtual power plant coordinating distributed resources and flexible demand.}
+  \label{fig:intro_general_vpp_architecture}
+\end{figure}
+
+\section{Virtual Power Plants and Grid-Service Participation}
+\label{sec:vpp_grid_service_participation}
+
+A VPP coordinates distributed energy resources and flexible demand so that they can provide system-level services such as energy scheduling, DR, peak reduction, and reference tracking. Reviews and scheduling studies emphasize that VPP operation must manage uncertainty, distributed resource limits, market or service objectives, and demand-side flexibility \cite{naval2021vpp,abdelkader2024vpp,roozbehani2022vpp,tan2023vpp,bakare2023demandside}. For a data center, the VPP concept is useful because it connects internal operational decisions to external grid-service requirements.
+
+The VPP service considered in this thesis is grid-reference tracking under price, carbon, DR, and safety signals. The data center is evaluated as a grid-interactive facility: it may import from the grid, use on-site PV, charge or discharge its BESS, and respond to DR limits. This differs from a generic microgrid formulation because the physical and operational constraints are tied to data-center operation, including IT load, cooling load, backup-reserve concerns, and terminal SOC fairness.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{2.jpeg}
+  \caption{Conceptual view of virtual power plant aggregation and grid-service coordination.}
+  \label{fig:intro_vpp_concept}
+\end{figure}
+
+\section{Research Problem}
+\label{sec:research_problem}
+
+Existing studies often optimize data-center cooling, workload placement, battery dispatch, demand response, or VPP scheduling as separate problems. This separation can hide conflicts between objectives. For example, aggressive VPP tracking may increase battery throughput; cost minimization may reduce DR headroom; carbon-aware charging may conflict with terminal SOC recovery; and a learned policy may select unsafe battery actions without a physical projection layer. Safe reinforcement learning is therefore relevant because the controller must learn sequential decisions while respecting engineering constraints \cite{ceusters2023saferl,yu2024microgridsac,hu2022sacmicrogrid}.
+
+The research problem is to construct and evaluate an integrated RL-based operation method in which a green data center participates as a VPP while respecting SOC safety, peak import limits, DR compliance, battery wear, and terminal SOC fairness. The dataset used in this thesis is a hybrid real-data benchmark with modeled and synthetic components, documented in the local project repository \cite{dataset_description,system_assumptions}. Final controller evaluation uses the 92-day held-out test split from 2019-10-01 to 2019-12-31 \cite{consistent_results}.
+
+\section{Research Objectives}
+\label{sec:research_objectives}
+
+The objectives of this thesis are:
+\begin{enumerate}
+  \item to formulate a green data-center VPP environment that includes IT load, cooling load, PV generation, BESS dispatch, grid exchange, price, carbon proxy, DR events, and a VPP tracking reference;
+  \item to design a Safe-SAC based control method with an explicit safety projection layer for battery dispatch;
+  \item to develop Residual Safe-SAC v2, where a learned residual policy corrects a greedy VPP-tracking prior;
+  \item to compare the proposed method against no-battery, rule-based, time-of-use self-consumption, carbon-aware, greedy tracking, direct Safe-SAC, and residual Safe-SAC controllers;
+  \item to evaluate cost, carbon emissions, imported energy, peak import, VPP tracking error, DR compliance, battery throughput, equivalent full cycles, and terminal SOC error on the same held-out test period.
+\end{enumerate}
+
+\section{Research Questions}
+\label{sec:research_questions}
+
+This thesis is guided by the following research questions:
+\begin{enumerate}
+  \item How can a green data center be modeled as a VPP while preserving data-center-specific operating constraints?
+  \item Can a Safe-SAC based controller improve grid-service participation compared with deterministic and heuristic baselines?
+  \item Does a residual policy built around a greedy VPP-tracking prior provide a better tradeoff than direct Safe-SAC?
+  \item What are the cost, carbon, DR, VPP tracking, battery-throughput, and terminal-SOC tradeoffs of the proposed controller on a consistent held-out test set?
+\end{enumerate}
+
+\section{Main Contributions}
+\label{sec:introduction_contributions}
+
+The main contributions are:
+\begin{enumerate}
+  \item a green data-center VPP formulation that connects data-center demand, cooling load, PV, BESS, price, carbon proxy, DR events, and reference tracking;
+  \item a reproducible Python implementation of baseline controllers, Safe-SAC, residual Safe-SAC, and Residual Safe-SAC v2;
+  \item a safety-projection design that logs raw and safe battery actions and prevents infeasible battery dispatch in evaluation;
+  \item a consistent 92-day test-set comparison of all controllers using thesis-ready metrics and figures;
+  \item a multi-seed reporting workflow for Residual Safe-SAC v2.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{3.jpeg}
+  \caption{Conceptual interaction between reinforcement-learning agents and power-system operation.}
+  \label{fig:intro_multiagent_rl_power}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw, rounded corners, align=center, minimum width=2.8cm, minimum height=0.9cm},
+    signal/.style={draw, align=center, minimum width=2.6cm, minimum height=0.75cm},
+    arrow/.style={->, thick}
+  ]
+    \node[box, fill=blue!8] (it) at (0,2.0) {IT load};
+    \node[box, fill=cyan!8] (cooling) at (0,0.8) {Cooling load};
+    \node[box, fill=green!10] (pv) at (0,-0.4) {PV generation};
+    \node[box, fill=orange!10] (bess) at (4,0.8) {BESS\\SOC limits};
+    \node[box, fill=gray!10] (grid) at (8,0.8) {Grid\\import/export};
+    \node[box, fill=red!8] (safe) at (4,2.7) {Safe-SAC\\controller};
+    \node[signal, fill=yellow!10] (signals) at (8,2.7) {Price, carbon,\\DR, VPP reference};
+    \node[signal, fill=purple!8] (obs) at (4,-0.8) {Observed\\state};
+
+    \draw[arrow] (it.east) -- (obs.west);
+    \draw[arrow] (cooling.east) -- (obs.west);
+    \draw[arrow] (pv.east) -- (obs.west);
+    \draw[arrow] (bess.south) -- (obs.north);
+    \draw[arrow] (signals.west) -- (safe.east);
+    \draw[arrow] (obs.north) -- (safe.south);
+    \draw[arrow] (safe.south) -- node[right, font=\small]{safe dispatch} (bess.north);
+    \draw[arrow] (bess.east) -- node[above, font=\small]{battery power} (grid.west);
+    \draw[arrow] (pv.east) -- ++(1.2,0) |- (grid.south);
+    \draw[arrow] (grid.north) -- ++(0,0.9) -| node[above, font=\small]{tracking and violations} (signals.south);
+  \end{tikzpicture}
+  \caption{Thesis system diagram showing the green data-center VPP controller, physical assets, grid interaction, and external service signals.}
+  \label{fig:thesis_system_tikz}
+\end{figure}
+
+\section{Thesis Structure}
+\label{sec:thesis_structure}
+
+\Cref{sec:literature_review} reviews VPPs, demand response, green data centers, RL for energy systems, safe RL, and storage modeling. \Cref{sec:system_model} presents the data-center VPP model, including power balance, battery dynamics, grid exchange, and safety constraints. \Cref{sec:methodology} describes the Safe-SAC and Residual Safe-SAC v2 methods. \Cref{sec:dataset_experimental_setup} documents the hybrid benchmark dataset, baselines, and evaluation protocol. \Cref{sec:results_discussion} reports and discusses the final 92-day test-set results. \Cref{sec:conclusion} concludes the thesis and outlines future work.

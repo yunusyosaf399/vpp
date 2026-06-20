@@ -1,0 +1,77 @@
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local agent/editor/tooling state
+.agents/
+.codex/
+.miktex/
+.vscode/
+.idea/
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+*.nav
+*.snm
+*.vrb
+thesis/.miktex/
+
+# Python research outputs that should be reproduced, not versioned
+results/logs/
+results/models/
+results/trajectories/
+results/**/*.monitor.csv
+
+# Keep curated thesis-ready figures and tables trackable
+!results/figures/
+!results/figures/**
+!results/tables/
+!results/tables/**
+
+# Transient/debug tables remain local even though curated tables are tracked
+results/tables/*training_log.csv
+results/tables/debug_*.csv
+results/tables/action_sign_sanity_check.csv
+results/tables/*episode_metrics.csv
+results/tables/smoke_test_metrics.csv
+
+# Large generated datasets and archives
+data/processed/
+data/*.parquet
+data/*.gz
+data/green_dc_vpp_2019_15min.csv
+
+# Keep the small sample dataset trackable
+!data/green_dc_vpp_sample_7days.csv
+
+# Local PDFs and ZIP packages
+*.zip
+output.pdf
+main.pdf
+thesis/main.pdf
+papers/
+thesis_a/
+
+# Operating-system noise
+Thumbs.db
+Desktop.ini
+.DS_Store

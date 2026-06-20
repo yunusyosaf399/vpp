@@ -1,0 +1,91 @@
+\chapter{Literature Review}
+\label{sec:literature_review}
+
+\section{Virtual Power Plant Concepts and Operating Layers}
+\label{sec:lit_vpp_concepts}
+
+The virtual power plant (VPP) concept is commonly used to describe the coordinated operation of distributed energy resources, flexible demand, storage, and controllable generation as a single grid-facing portfolio. Reviews of VPP models emphasize aggregation, scheduling, market coordination, and operational control as distinct but connected layers \cite{naval2021vpp,abdelkader2024vpp,roozbehani2022vpp}. This layered view is important for the present thesis because a green data center is not only a load behind a meter; it can expose controllable flexibility to an energy-management layer while still preserving internal service requirements.
+
+Most VPP formulations in the reviewed literature are designed around generic aggregations of distributed energy resources (DERs), electric vehicles, renewables, and flexible consumers \cite{tan2023vpp,tu2025vpp,setiawan2024vpp}. These studies are valuable for defining grid-facing objectives, but they usually abstract away the operational structure of a data center. As a result, constraints such as IT demand continuity, cooling load, backup battery reserve, terminal state-of-charge (SOC) fairness, and data-center peak import limits are not central modeling elements.
+
+\section{VPP Participation in Electricity Markets and Grid Services}
+\label{sec:lit_vpp_markets_services}
+
+VPP participation in electricity markets is typically framed as an optimization problem over energy trading, flexibility margins, uncertainty, and service commitments \cite{roozbehani2022vpp,tan2023vpp,yang2026biddingvpp}. The literature shows that VPP operation must balance economic objectives with physical resource limits, because the aggregator can only offer reliable services when the underlying assets remain feasible. This thesis adopts that principle but shifts the asset model from a generic DER portfolio to a green data center with IT load, cooling load, PV generation, and battery storage.
+
+Grid services can include scheduled energy exchange, peak reduction, demand response, voltage or reactive support, and reference tracking depending on the market or system context \cite{lou2024vpp,zhu2025twostagevpp,tian2025marlvpp}. The present work focuses on active-power grid interaction: the controller is evaluated by cost, carbon emissions, grid import, VPP reference-tracking error, demand-response success, and battery-health metrics. This narrower scope is intentional because it keeps the thesis aligned with the available benchmark data and avoids overclaiming services that are not represented in the dataset.
+
+\section{Demand Response and Flexible Loads}
+\label{sec:lit_demand_response_flexible_loads}
+
+Demand response (DR) converts electricity demand into an operational resource by changing load or net import during event windows, high-price periods, or grid-stress conditions. Demand-side energy-management reviews identify flexible loads, storage, and control coordination as core mechanisms for smart-grid participation \cite{bakare2023demandside}. In a data-center VPP, DR is not simply a tariff response; it is a constraint on grid import that must be satisfied while the facility continues to serve IT and cooling demand.
+
+VPP scheduling studies often include demand response as one flexibility source among several, usually to reduce operating cost or increase renewable utilization \cite{tan2023vpp,tu2025vpp}. That treatment is useful but incomplete for this thesis because data-center DR compliance must be assessed with explicit violation energy and success-rate metrics. A controller that reduces cost but violates DR limits is not acceptable for a grid-service thesis, even if its reward value appears favorable.
+
+\section{Green Data Centers: IT Load, Cooling Load, PUE, and Carbon-Aware Operation}
+\label{sec:lit_green_data_centers}
+
+Data-center energy studies commonly distinguish IT load from supporting infrastructure, especially cooling. Multi-agent and learning-based approaches have been used to improve data-center energy efficiency, while cooling-control studies show that thermal operation is a major part of facility energy management \cite{chi2021datacenter,coolingdqn}. Power usage effectiveness (PUE) remains a practical indicator because it links IT demand to total facility demand, although it does not by itself describe grid-service capability.
+
+Green data-center research increasingly connects facility operation with renewable energy, carbon-aware scheduling, and carbon-neutral objectives \cite{chang2025carbonneutraldc,grochulska2025greendc,ziaei2025datacenters}. These studies motivate the carbon proxy used in this thesis, but carbon awareness alone is not sufficient for VPP operation. A controller also needs to track grid-service references, satisfy DR limits, and manage battery safety, so carbon is treated as one objective within a broader constrained dispatch problem.
+
+\section{Data Centers as Demand-Response and Grid-Flexibility Resources}
+\label{sec:lit_data_center_flexibility}
+
+Data centers can participate in demand-response programs when they can predict or reserve flexibility without compromising service quality. Work on data-center flexibility prediction shows that data centers can be modeled as DR resources, but the amount of usable flexibility depends on internal operating conditions and control constraints \cite{vesa2020drdatacenter}. This supports the thesis position that a data center should not be modeled as a generic curtailable load.
+
+Grid-capacity concerns around data-center growth further strengthen the need for grid-interactive operation. Studies discussing data-center energy demand and grid capacity highlight that large data-center loads can stress local networks if they remain unmanaged \cite{stretched2023datacentergrid}. In this thesis, the data center is therefore evaluated not only by internal energy cost, but also by peak import, DR compliance, and VPP tracking performance.
+
+\section{Energy Storage and Battery Dispatch in VPPs}
+\label{sec:lit_battery_storage_dispatch}
+
+Battery storage is a key VPP resource because it can shift energy over time and change net grid exchange without directly interrupting the load. VPP scheduling papers commonly use storage to buffer renewable generation, support economic dispatch, and manage uncertainty \cite{tan2023vpp,zhu2025twostagevpp}. For a data center, however, battery operation must also account for backup reserve and SOC safety, which are not always emphasized in generic VPP formulations.
+
+Battery dispatch creates a tradeoff between grid-service performance and asset usage. Aggressive reference tracking can improve VPP error metrics but increase throughput, equivalent full cycles, and terminal SOC deviation. This thesis therefore evaluates battery throughput, equivalent full cycles, and terminal SOC error alongside cost and tracking metrics, following the storage assumptions documented for the local benchmark \cite{system_assumptions,consistent_results}.
+
+\section{Reinforcement Learning for Energy Management}
+\label{sec:lit_rl_energy_management}
+
+Reinforcement learning is attractive for energy management because the controller must make sequential decisions under time-varying load, renewable generation, prices, and operational constraints. Recent VPP studies use deep reinforcement learning and multi-agent reinforcement learning for scheduling, trading, and grid-support problems \cite{zhou2025drlvpp,lou2024vpp,tian2025marlvpp}. These studies show the relevance of learning-based control, but they often evaluate generic VPP portfolios rather than a data-center-specific VPP with explicit IT, cooling, and backup-storage constraints.
+
+In energy-management applications, RL can learn policies that trade off immediate cost against future state variables such as battery SOC. However, reward design is a major limitation because penalties can hide constraint violations when weights are poorly tuned or when rare events are underrepresented \cite{hu2022sacmicrogrid,yu2024microgridsac}. This thesis therefore separates physical safety projection from reward shaping: infeasible battery actions are corrected before application, while reward terms still guide learning toward cost, carbon, tracking, DR, and battery-health objectives.
+
+\section{Soft Actor-Critic and Continuous-Control Energy Applications}
+\label{sec:lit_sac_energy}
+
+Soft Actor-Critic (SAC) is suitable for continuous energy-control problems because battery power, charging intensity, and dispatch setpoints are naturally continuous actions. SAC-based microgrid studies demonstrate that entropy-regularized actor-critic methods can handle multi-timescale operation and energy-optimization objectives in systems with storage and renewable generation \cite{hu2022sacmicrogrid,yu2024microgridsac}. This motivates the use of SAC as the base learning algorithm for the green data-center VPP controller.
+
+Direct SAC is not automatically sufficient for this thesis because the target behavior is not only cost optimization. The controller must follow a VPP reference, respond to DR events, limit battery wear, and recover terminal SOC. The Residual Safe-SAC v2 approach used here addresses this by combining a greedy VPP-tracking prior with a learned residual action, so the learning problem focuses on improving the tradeoff rather than discovering basic tracking behavior from scratch \cite{consistent_results,code_repository}.
+
+\section{Safe Reinforcement Learning and Safety Filters}
+\label{sec:lit_safe_rl_filters}
+
+Safe reinforcement learning studies address the problem that an RL agent may select actions that are high-reward in the learned objective but unsafe in the physical system. Safe RL for multi-energy management highlights the need to integrate constraint handling into learning-based energy controllers rather than relying only on unconstrained reward maximization \cite{ceusters2023saferl}. This is directly relevant to data-center VPP operation because SOC violations, DR violations, and excessive grid import are not merely soft preferences.
+
+Many RL energy studies include constraint penalties in the reward, but reward penalties alone do not guarantee feasible actions at every time step \cite{hu2022sacmicrogrid,yu2024microgridsac}. The safety-filter view used in this thesis treats the learned action as a proposal that must pass through a projection layer before it affects the battery and grid exchange. This design also creates useful evidence for analysis, because raw actions, safe actions, clipping events, and residual corrections can be logged separately \cite{code_repository}.
+
+\section{Research Gap and Positioning of this Thesis}
+\label{sec:lit_research_gap}
+
+The reviewed VPP literature provides strong models for DER aggregation, market participation, uncertainty handling, and demand-side coordination, but many studies model generic DER aggregators rather than data-center-specific VPPs \cite{naval2021vpp,roozbehani2022vpp,tan2023vpp}. The reviewed data-center literature provides useful methods for IT-load, cooling, PUE, energy-efficiency, and carbon-aware operation, but many studies do not formulate full VPP grid-service operation with reference tracking and DR compliance \cite{chi2021datacenter,vesa2020drdatacenter,chang2025carbonneutraldc}. The reviewed RL energy literature demonstrates the value of continuous-control learning, but many approaches optimize cost and handle safety primarily through reward penalties rather than explicit action projection \cite{zhou2025drlvpp,hu2022sacmicrogrid,yu2024microgridsac,ceusters2023saferl}.
+
+This thesis is positioned at the intersection of these streams. It combines green data-center VPP operation, VPP reference tracking, DR compliance, battery safety projection, and Residual Safe-SAC. The resulting evaluation is intentionally multi-objective: the proposed controller is assessed by cost, carbon emissions, imported energy, peak grid import, tracking error, DR success, battery throughput, equivalent full cycles, and terminal SOC fairness on a hybrid real-data benchmark with modeled and synthetic components \cite{dataset_description,system_assumptions,consistent_results}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of literature gaps and thesis response.}
+\label{tab:literature_gaps_thesis_response}
+\begin{tabularx}{\textwidth}{p{0.19\textwidth}p{0.24\textwidth}p{0.25\textwidth}X}
+\toprule
+Research area & Typical focus & Limitation & Thesis response \\
+\midrule
+Virtual power plants & Generic DER aggregation, scheduling, and market participation & Data-center-specific constraints are usually abstracted away & Models a green data center as the VPP asset with IT load, cooling load, PV, BESS, grid exchange, DR, and reference tracking \\
+Demand response & Flexible load reduction, tariff response, and event participation & DR may be treated as an economic signal rather than a compliance constraint & Reports DR success rate and violation energy under explicit import limits \\
+Green data centers & IT efficiency, cooling control, PUE, renewable use, and carbon-aware operation & Full grid-service operation is often outside the formulation & Evaluates the data center as a grid-interactive VPP rather than only an efficient facility \\
+Battery dispatch & Renewable buffering, arbitrage, and peak shaving & Storage safety, reserve, throughput, and terminal SOC can be secondary objectives & Uses safety projection and reports throughput, equivalent full cycles, and terminal SOC error \\
+RL energy management & Cost-oriented sequential control with learned policies & Safety is often handled mainly by reward penalties & Combines reward shaping with an action-level safety filter \\
+SAC continuous control & Continuous dispatch for microgrids and storage-rich systems & Direct learning may struggle with tracking and constraint tradeoffs & Uses Residual Safe-SAC v2 with a greedy tracking prior and learned residual correction \\
+\bottomrule
+\end{tabularx}
+\end{table}

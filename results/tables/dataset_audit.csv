@@ -1,0 +1,10 @@
+metric,value
+rows,35040
+columns,52
+timestamp_start,2019-01-01 00:00:00
+timestamp_end,2019-12-31 23:45:00
+sampling_interval,0 days 00:15:00
+missing_values_total,34624
+split_train_rows,17376
+split_validation_rows,8832
+split_test_rows,8832
